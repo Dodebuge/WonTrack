@@ -1,0 +1,136 @@
+# MyTrack API 설계
+
+> 작성일 2026-12-09. 실제 기준은 `contracts/openapi/*.yaml` 이고, 이 문서는 그 초안입니다. 모든 요청과 응답은 JSON, 시각은 ISO 8601 UTC.
+
+## 1. 공통 규칙
+
+| 항목 | 규칙 |
+| --- | --- |
+| 기본 경로 | core-api `/api/v1`, stats `/stats/v1` |
+| 인증 | `Authorization: Bearer <액세스 토큰>`. 로그인과 토큰 갱신만 예외 |
+| 이슈 식별 | 경로에는 `id`(uuid) 또는 `BLOG-12` 같은 키 둘 다 허용 |
+| 목록 | 커서 방식 `?cursor=&limit=50`, 응답에 `nextCursor` |
+| 수정 | `PATCH` 는 보낸 필드만 바꿈. 본문에 `version` 필수, 다르면 409 |
+| 오류 | RFC 9457 Problem Details: `{ type, title, status, detail, errors[] }` |
+| 멱등성 | 생성 요청에 `Idempotency-Key` 헤더를 받으면 같은 키의 재요청은 같은 응답 |
+
+## 2. core-api
+
+### 인증
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| POST | /auth/login | `{email, password}` → 액세스 토큰 + 리프레시 쿠키 |
+| POST | /auth/refresh | 리프레시 쿠키로 새 액세스 토큰 |
+| POST | /auth/logout | 리프레시 토큰 폐기 |
+| GET | /me | 내 정보, 시간대 |
+| GET | /.well-known/jwks.json | 토큰 검증용 공개키 (인증 없음) |
+
+가입 화면은 두지 않고, 첫 사용자는 서버 시작 시 환경 변수로 만듭니다. **[가정]**
+
+### 프로젝트
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | /projects?archived=false | 목록 + 프로젝트별 열린 이슈 수 |
+| POST | /projects | `{key, name, color, description?}` 기본 상태 3개도 함께 생성 |
+| GET | /projects/{id} | 상세 + 상태 목록 |
+| PATCH | /projects/{id} | 이름, 키, 색, 설명 |
+| POST | /projects/{id}/archive | 보관 |
+| POST | /projects/{id}/unarchive | 보관 해제 |
+| DELETE | /projects/{id} | 이슈까지 삭제. 이슈가 있으면 `?confirm=true` 필요 |
+
+### 이슈
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | /issues | 검색·필터 (아래 표) |
+| POST | /projects/{id}/issues | 생성 |
+| POST | /issues/quick | 빠른 추가 한 줄 `{projectId, text}` 를 서버에서 해석해 생성 |
+| GET | /issues/{idOrKey} | 상세 |
+| PATCH | /issues/{idOrKey} | 필드 수정, 상태 변경 포함 |
+| POST | /issues/{idOrKey}/move | 보드 이동 `{stateId, afterIssueId?, beforeIssueId?, version}` |
+| POST | /issues/bulk | 여러 개 한 번에 `{ids[], set: {stateId?, priority?, addTags?, removeTags?}}` |
+| DELETE | /issues/{idOrKey} | 삭제 |
+| POST | /issues/{idOrKey}/restore | 30초 안의 삭제 되돌리기 (2단계, 1단계는 화면에서 재생성) |
+
+`GET /issues` 쿼리:
+
+| 파라미터 | 예 | 뜻 |
+| --- | --- | --- |
+| projectId | `p_1` | 없으면 모든 프로젝트 |
+| q | `댓글` | 제목, 설명, 키 검색 |
+| state | `todo,doing` | 상태 이름, 여러 개 |
+| resolved | `false` | 열린 것만 |
+| priority | `0,1` | |
+| tag | `버그` | |
+| due | `overdue`, `today`, `week`, `none`, `2026-12-01..2026-12-31` | |
+| sort | `priority`, `due`, `updated`, `-created`, `rank` | `-` 는 내림차순 |
+
+### 오늘 화면용
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | /today | `{overdue[], dueToday[], dueThisWeek[], urgentNoDue[]}` 사용자 시간대 기준 |
+
+### 태그
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | /tags | 전체, 사용 수 포함 |
+| PATCH | /tags/{id} | 이름, 색 |
+| DELETE | /tags/{id} | 이슈에서도 빠짐 |
+
+### 데이터 이동
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | /export | 전체 JSON |
+| POST | /import | 같은 형식으로 가져오기. 시험판의 데이터 형식도 받음 |
+
+### 예시: 이슈 생성
+
+```http
+POST /api/v1/projects/0b9c.../issues
+Authorization: Bearer eyJ...
+Idempotency-Key: 7f1c...
+
+{ "title": "댓글 기능 붙이기", "priority": 1, "dueDate": "2026-12-20", "tags": ["기능"] }
+```
+
+```json
+201 Created
+{
+  "id": "4e2a...", "key": "BLOG-13", "projectId": "0b9c...", "number": 13,
+  "title": "댓글 기능 붙이기", "description": "",
+  "state": { "id": "...", "name": "할 일", "isResolved": false },
+  "priority": 1, "dueDate": "2026-12-20", "tags": ["기능"],
+  "createdAt": "2026-12-09T12:00:00Z", "updatedAt": "2026-12-09T12:00:00Z", "version": 1
+}
+```
+
+## 3. stats
+
+모두 `GET`, 인증 필요. 기간은 `?from=2026-10-01&to=2026-12-31&projectId=`.
+
+| 경로 | 응답 |
+| --- | --- |
+| /throughput?bucket=week | 주별 완료 이슈 수 |
+| /lead-time | 생성→완료 일수의 중앙값, 85번째 백분위, 분포 |
+| /overdue-trend | 날짜별 열린 이슈 수와 기한 지남 수 |
+| /summary | 이번 주 완료, 지난주 대비, 가장 오래 열린 이슈 5개 |
+
+## 4. notifier
+
+외부 API 없음. 운영용으로 `GET /health` 와 `POST /internal/digest/run` (관리 토큰 필요, 아침 요약 즉시 발송 테스트용)만 둡니다.
+
+## 5. 빠른 추가 문법
+
+| 입력 | 해석 |
+| --- | --- |
+| `!긴급` `!높음` `!보통` `!낮음` 또는 `!1`~`!4` | 우선순위 |
+| `#태그` | 태그, 여러 개 가능 |
+| `오늘`, `내일`, `모레`, `월요일`~`일요일`, `12/24`, `2026-12-24` | 마감일. 요일은 다가오는 그 요일 |
+| 나머지 | 제목 |
+
+예: `도메인 갱신 !긴급 #관리 금요일` → 제목 "도메인 갱신", 긴급, 태그 관리, 마감 이번 금요일.
