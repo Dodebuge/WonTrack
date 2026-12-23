@@ -1,0 +1,24 @@
+{
+  "projects": [
+    { "id": "p_1", "key": "BLOG", "name": "블로그 리뉴얼", "color": "#0B4F8A", "description": "새 디자인으로 옮기기" },
+    { "id": "p_2", "key": "MOVE", "name": "이사 준비", "archived": true }
+  ],
+  "issues": [
+    {
+      "id": "i_1", "projectId": "p_1", "number": 1, "title": "도메인 갱신", "description": "",
+      "state": "todo", "priority": 0, "dueDate": "2026-12-08", "tags": ["관리"],
+      "createdAt": "2026-11-20T09:00:00Z", "updatedAt": "2026-11-21T09:00:00Z", "resolvedAt": null
+    },
+    {
+      "id": "i_2", "projectId": "p_1", "number": 2, "title": "댓글 기능", "description": "**마크다운** 지원",
+      "state": "doing", "priority": 1, "dueDate": "2026-12-20", "tags": ["기능", "관리"],
+      "createdAt": "2026-11-22T09:00:00Z", "updatedAt": "2026-11-25T09:00:00Z", "resolvedAt": null
+    },
+    {
+      "id": "i_3", "projectId": "p_1", "number": 5, "title": "생성기 교체", "description": "",
+      "state": "done", "priority": 2, "dueDate": null, "tags": [],
+      "createdAt": "2026-11-10T09:00:00Z", "updatedAt": "2026-11-30T09:00:00Z", "resolvedAt": "2026-11-28T09:00:00Z"
+    },
+    { "id": "i_4", "projectId": "p_2", "number": 1, "title": "이삿짐 견적", "state": "todo" }
+  ]
+}

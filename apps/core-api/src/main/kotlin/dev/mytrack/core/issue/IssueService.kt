@@ -2,6 +2,7 @@ package dev.mytrack.core.issue
 
 import dev.mytrack.core.common.ApiException
 import dev.mytrack.core.common.checkVersion
+import dev.mytrack.core.event.Outbox
 import dev.mytrack.core.project.Project
 import dev.mytrack.core.project.ProjectRepository
 import dev.mytrack.core.project.ProjectState
@@ -32,25 +33,26 @@ class IssueService(
 	private val projects: ProjectRepository,
 	private val tags: TagService,
 	private val calendar: UserCalendar,
+	private val outbox: Outbox,
 	private val clock: Clock,
 ) {
 
 	@Transactional(readOnly = true)
 	fun search(ownerId: UUID, query: IssueQuery): IssueListResponse {
 		val page = issueSearch.search(ownerId, query, calendar.today(ownerId))
-		return IssueListResponse(page.items.map { it.toResponse() }, page.nextCursor)
+		return IssueListResponse(page.items.map(::IssueResponse), page.nextCursor)
 	}
 
 	@Transactional(readOnly = true)
 	fun today(ownerId: UUID): TodayResponse {
 		val today = calendar.today(ownerId)
 		val (noDue, withDue) = issues.findForToday(ownerId, today.endOfWeek()).partition { it.dueDate == null }
-		val byDay = withDue.groupBy({ checkNotNull(it.dueDate).compareTo(today).coerceIn(-1, 1) }, { it.toResponse() })
+		val byDay = withDue.groupBy({ checkNotNull(it.dueDate).compareTo(today).coerceIn(-1, 1) }, { IssueResponse(it) })
 		return TodayResponse(
 			overdue = byDay[-1].orEmpty(),
 			dueToday = byDay[0].orEmpty(),
 			dueThisWeek = byDay[1].orEmpty(),
-			urgentNoDue = noDue.map { it.toResponse() },
+			urgentNoDue = noDue.map(::IssueResponse),
 		)
 	}
 
@@ -73,7 +75,9 @@ class IssueService(
 			createdAt = clock.instant(),
 		)
 		issue.tags += issueTags
-		return issues.saveAndFlush(issue).toResponse()
+		val response = IssueResponse(issues.saveAndFlush(issue))
+		outbox.record(ownerId, "issue.created", "issue" to response)
+		return response
 	}
 
 	@Transactional
@@ -95,7 +99,7 @@ class IssueService(
 	}
 
 	@Transactional(readOnly = true)
-	fun get(ownerId: UUID, idOrKey: String): IssueResponse = find(ownerId, idOrKey).toResponse()
+	fun get(ownerId: UUID, idOrKey: String): IssueResponse = IssueResponse(find(ownerId, idOrKey))
 
 	@Transactional
 	fun update(ownerId: UUID, idOrKey: String, request: UpdateIssueRequest): IssueResponse {
@@ -108,6 +112,7 @@ class IssueService(
 			rankAtEnd(it)
 		}
 
+		val before = Before(issue)
 		val now = clock.instant()
 		if (newState != null && newRank != null) issue.moveTo(newState, newRank, now)
 		newTags?.let {
@@ -119,7 +124,8 @@ class IssueService(
 		request.priority?.let { issue.priority = it }
 		request.dueDate?.let { issue.dueDate = it.orElse(null) }
 		issue.updatedAt = now
-		return issues.saveAndFlush(issue).toResponse()
+		issues.flush()
+		return recordChanges(ownerId, issue, before)
 	}
 
 	@Transactional
@@ -144,10 +150,12 @@ class IssueService(
 			}
 		}
 
+		val before = Before(issue)
 		val now = clock.instant()
 		issue.moveTo(state, rank, now)
 		issue.updatedAt = now
-		return issues.saveAndFlush(issue).toResponse()
+		issues.flush()
+		return recordChanges(ownerId, issue, before)
 	}
 
 	@Transactional
@@ -169,6 +177,7 @@ class IssueService(
 			rank = issues.findLastRank(checkNotNull(newState.id))
 		}
 
+		val before = targets.map(::Before)
 		val now = clock.instant()
 		for (issue in targets) {
 			if (newState != null && issue.state.id != newState.id) {
@@ -182,11 +191,36 @@ class IssueService(
 			issue.updatedAt = now
 		}
 		issues.flush()
-		return targets.map { it.toResponse() }
+		return targets.zip(before) { issue, old -> recordChanges(ownerId, issue, old) }
 	}
 
 	@Transactional
-	fun delete(ownerId: UUID, idOrKey: String) = issues.delete(find(ownerId, idOrKey))
+	fun delete(ownerId: UUID, idOrKey: String) {
+		val issue = find(ownerId, idOrKey)
+		issues.delete(issue)
+		issues.flush()
+		outbox.record(ownerId, "issue.deleted", "issueId" to issue.id, "projectId" to issue.project.id)
+	}
+
+	/** version 이 맞도록 저장(flush)한 뒤에 불러야 합니다. */
+	private fun recordChanges(ownerId: UUID, issue: Issue, before: Before): IssueResponse {
+		val response = IssueResponse(issue)
+		if (before.state.id != issue.state.id) {
+			outbox.record(
+				ownerId, "issue.state_changed",
+				"issueId" to response.id,
+				"projectId" to response.projectId,
+				"from" to StateResponse(before.state),
+				"to" to response.state,
+				"resolvedAt" to response.resolvedAt,
+			)
+		}
+		val changed = before.changedFields(issue)
+		if (changed.isNotEmpty()) {
+			outbox.record(ownerId, "issue.updated", "issue" to response, "changedFields" to changed)
+		}
+		return response
+	}
 
 	private fun find(ownerId: UUID, idOrKey: String): Issue {
 		val issue = if (ISSUE_ID.matches(idOrKey)) {
@@ -210,21 +244,24 @@ class IssueService(
 	}
 
 	private fun issueNotFound() = ApiException(HttpStatus.NOT_FOUND, "이슈를 찾을 수 없습니다.")
+}
 
-	private fun Issue.toResponse() = IssueResponse(
-		id = checkNotNull(id),
-		key = "${project.key}-$number",
-		projectId = checkNotNull(project.id),
-		number = number,
-		title = title,
-		description = description,
-		state = StateResponse(state),
-		priority = priority,
-		dueDate = dueDate,
-		tags = tags.map { it.name }.sorted(),
-		createdAt = createdAt,
-		updatedAt = updatedAt,
-		version = version,
+/** 이벤트에 적을 변경 전 값. */
+private class Before(issue: Issue) {
+	val state = issue.state
+	private val fields = fieldsOf(issue)
+
+	fun changedFields(issue: Issue): List<String> {
+		val now = fieldsOf(issue)
+		return fields.keys.filter { fields[it] != now[it] }
+	}
+
+	private fun fieldsOf(issue: Issue) = mapOf(
+		"title" to issue.title,
+		"description" to issue.description,
+		"priority" to issue.priority,
+		"dueDate" to issue.dueDate,
+		"tags" to issue.tags.map { it.id }.toSet(),
 	)
 }
 

@@ -106,22 +106,31 @@ sequenceDiagram
   "id": "01JF3K8M2Q...",          // ULID, 중복 처리 방지용
   "type": "issue.state_changed",
   "occurredAt": "2026-12-09T12:00:00Z",
-  "ownerId": "u_1",
+  "ownerId": "0b9c...",
   "version": 1,
-  "data": { "issueId": "i_42", "projectId": "p_1", "from": "doing", "to": "done" }
+  "data": {
+    "issueId": "4e2a...", "projectId": "7f1c...",
+    "from": { "id": "...", "name": "진행 중", "isResolved": false },
+    "to": { "id": "...", "name": "완료", "isResolved": true },
+    "resolvedAt": "2026-12-09T12:00:00Z"
+  }
 }
 ```
 
+정확한 형식은 `contracts/events/events.v1.schema.json` 이 기준이고, core-api 테스트가 실제 이벤트를 이 스키마로 검사합니다.
+
 | type | 언제 | data |
 | --- | --- | --- |
-| project.created / updated / archived / deleted | 프로젝트 변경 | 프로젝트 전체 |
-| issue.created | 이슈 생성 | 이슈 전체 |
-| issue.updated | 상태 외 필드 변경 | 이슈 전체 + 바뀐 필드 이름 |
-| issue.state_changed | 상태 변경 | issueId, projectId, from, to |
+| project.created / updated / archived / deleted | 프로젝트 변경. 보관 해제는 updated | `project` (전체) |
+| issue.created | 이슈 생성, 가져오기 | `issue` (전체). 가져온 이슈는 이미 완료 상태일 수 있음 |
+| issue.updated | 상태 외 필드 변경 | `issue` (전체), `changedFields` |
+| issue.state_changed | 상태 변경 | issueId, projectId, from, to, resolvedAt |
 | issue.deleted | 삭제 | issueId, projectId |
 
 원칙:
 
+- 상태와 다른 필드를 함께 바꾸면 `issue.state_changed` 와 `issue.updated` 가 둘 다 나옵니다. 값이 그대로인 수정과 칸 안 순서만 바꾼 이동은 이벤트가 없습니다.
+- 프로젝트를 지우면 `project.deleted` 하나만 나옵니다. 소비자가 그 프로젝트의 이슈도 지웁니다. 태그 이름 변경과 삭제는 이벤트가 없습니다.
 - **적어도 한 번** 전달. 소비자는 `id` 로 중복을 걸러냅니다(각 서비스의 `processed_events` 표).
 - 이벤트는 추가만 하고 고치지 않습니다. 형식을 바꾸면 `version` 을 올립니다.
 - 소비자가 처리에 5번 실패하면 `mytrack.events.dead` 로 옮기고 로그를 남깁니다.

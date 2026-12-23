@@ -2,6 +2,8 @@ package dev.mytrack.core
 
 import dev.mytrack.core.user.User
 import dev.mytrack.core.user.UserRepository
+import dev.mytrack.core.contract.Contracts
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.http.HttpMethod
@@ -13,6 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
+import org.springframework.web.servlet.HandlerMapping
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
@@ -37,10 +40,14 @@ class TestApi(
 		val claims = JwtClaimsSet.builder().issuer("mytrack").subject(user.id.toString())
 			.issuedAt(now).expiresAt(now.plusSeconds(900)).build()
 		val header = JwsHeader.with(SignatureAlgorithm.RS256).build()
-		return Client(jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue)
+		return Client(user.id.toString(), jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue)
 	}
 
-	inner class Client(private val token: String) {
+	inner class Client(val id: String, private val token: String) {
+
+		fun openApiYaml(): String = mockMvc
+			.perform(request(HttpMethod.GET, URI.create("/v3/api-docs.yaml")).header("Authorization", "Bearer $token"))
+			.andReturn().response.getContentAsString(Charsets.UTF_8)
 
 		fun get(path: String, status: Int = 200) = call(HttpMethod.GET, path, null, status)
 		fun post(path: String, body: Any? = null, status: Int = 201, key: String? = null) =
@@ -59,11 +66,17 @@ class TestApi(
 			val builder = request(method, URI.create("/api/v1$path")).header("Authorization", "Bearer $token")
 			if (key != null) builder.header("Idempotency-Key", key)
 			if (body != null) builder.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))
-			val response = mockMvc.perform(builder).andReturn().response
+			val result = mockMvc.perform(builder).andReturn()
+			val response = result.response
 			val text = response.getContentAsString(Charsets.UTF_8)
 			withClue(method, path, text) { response.status shouldBe status }
 			if (status >= 400) response.contentType shouldBe MediaType.APPLICATION_PROBLEM_JSON_VALUE
-			return json.readTree(text.ifEmpty { "{}" })
+			val responseBody = text.ifEmpty { null }?.let(json::readTree)
+			val pattern = result.request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE).toString()
+			withClue(method, path, text) {
+				Contracts.responseProblems(method.name(), pattern, status, responseBody).shouldBeEmpty()
+			}
+			return responseBody ?: json.createObjectNode()
 		}
 	}
 }

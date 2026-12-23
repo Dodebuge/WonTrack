@@ -37,6 +37,7 @@ class Issue(
 	var priority: Int,
 	var dueDate: LocalDate?,
 	val createdAt: Instant,
+	resolvedAt: Instant? = if (state.isResolved) createdAt else null,
 ) {
 	@Id
 	@GeneratedValue
@@ -49,7 +50,7 @@ class Issue(
 	var state: ProjectState = state
 		protected set
 
-	var resolvedAt: Instant? = if (state.isResolved) createdAt else null
+	var resolvedAt: Instant? = resolvedAt
 		protected set
 
 	/** 칸 안 순서. [BoardRank] 참고. */
@@ -104,6 +105,15 @@ interface IssueRepository : JpaRepository<Issue, UUID> {
 		""",
 	)
 	fun findAllOwned(ownerId: UUID, ids: Collection<UUID>): List<Issue>
+
+	/** 내보내기용. 보드에 보이는 순서대로입니다. */
+	@Query(
+		"""
+		select i from Issue i join fetch i.project p join fetch i.state s left join fetch i.tags
+		where p.ownerId = :ownerId order by s.position, i.boardRank
+		""",
+	)
+	fun findAllWithTags(ownerId: UUID): List<Issue>
 
 	/** 완료하지 않은 이슈 중 [until] 까지 마감이거나, 마감 없이 긴급한 것. */
 	@Query(

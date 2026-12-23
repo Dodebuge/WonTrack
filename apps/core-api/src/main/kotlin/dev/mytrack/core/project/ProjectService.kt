@@ -2,15 +2,21 @@ package dev.mytrack.core.project
 
 import dev.mytrack.core.common.ApiException
 import dev.mytrack.core.common.checkVersion
+import dev.mytrack.core.event.Outbox
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 
 @Service
-class ProjectService(private val projects: ProjectRepository, private val clock: Clock) {
+class ProjectService(
+	private val projects: ProjectRepository,
+	private val outbox: Outbox,
+	private val clock: Clock,
+) {
 
 	@Transactional(readOnly = true)
 	fun list(ownerId: UUID, archived: Boolean): List<ProjectResponse> {
@@ -34,7 +40,9 @@ class ProjectService(private val projects: ProjectRepository, private val clock:
 		project.addState("할 일", isResolved = false)
 		project.addState("진행 중", isResolved = false)
 		project.addState("완료", isResolved = true)
-		return saveWithUniqueKey(project).toResponse(openIssueCount = 0)
+		saveWithUniqueKey(project)
+		record(project, "project.created")
+		return project.toResponse(openIssueCount = 0)
 	}
 
 	@Transactional
@@ -46,7 +54,9 @@ class ProjectService(private val projects: ProjectRepository, private val clock:
 		request.color?.let { project.color = it }
 		request.description?.let { project.description = it.orElse(null) }
 		project.updatedAt = clock.instant()
-		return saveWithUniqueKey(project).toResponse()
+		saveWithUniqueKey(project)
+		record(project, "project.updated")
+		return project.toResponse()
 	}
 
 	@Transactional
@@ -57,22 +67,27 @@ class ProjectService(private val projects: ProjectRepository, private val clock:
 			project.archivedAt = if (archived) now else null
 			project.updatedAt = now
 			projects.flush()
+			record(project, if (archived) "project.archived" else "project.updated")
 		}
 		return project.toResponse()
 	}
 
 	@Transactional
 	fun delete(ownerId: UUID, id: UUID, confirm: Boolean) {
-		projects.findForUpdate(id, ownerId) ?: throw projectNotFound()
+		val project = projects.findForUpdate(id, ownerId) ?: throw projectNotFound()
 		val issueCount = projects.countIssues(id)
 		if (issueCount > 0 && !confirm) {
 			throw ApiException(HttpStatus.CONFLICT, "이슈 ${issueCount}개가 함께 삭제됩니다. confirm=true 로 다시 요청해 주세요.")
 		}
+		record(project, "project.deleted")
 		projects.deleteWithIssues(id)
 	}
 
 	private fun find(ownerId: UUID, id: UUID) =
 		projects.findByIdAndOwnerId(id, ownerId) ?: throw projectNotFound()
+
+	private fun record(project: Project, type: String) =
+		outbox.record(project.ownerId, type, "project" to ProjectEventData(project))
 
 	private fun saveWithUniqueKey(project: Project): Project = try {
 		projects.saveAndFlush(project)
@@ -95,6 +110,33 @@ class ProjectService(private val projects: ProjectRepository, private val clock:
 			updatedAt = updatedAt,
 			version = version,
 		)
+}
+
+/** 이벤트에 담는 프로젝트. 이슈가 바뀔 때마다 달라지는 개수는 넣지 않습니다. */
+data class ProjectEventData(
+	val id: UUID,
+	val key: String,
+	val name: String,
+	val description: String?,
+	val color: String,
+	val archivedAt: Instant?,
+	val states: List<StateResponse>,
+	val createdAt: Instant,
+	val updatedAt: Instant,
+	val version: Int,
+) {
+	constructor(project: Project) : this(
+		id = checkNotNull(project.id),
+		key = project.key,
+		name = project.name,
+		description = project.description,
+		color = project.color,
+		archivedAt = project.archivedAt,
+		states = project.states.map(::StateResponse),
+		createdAt = project.createdAt,
+		updatedAt = project.updatedAt,
+		version = project.version,
+	)
 }
 
 fun projectNotFound() = ApiException(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다.")

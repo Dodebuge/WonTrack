@@ -1,6 +1,8 @@
 package dev.mytrack.core.issue
 
 import dev.mytrack.core.common.ApiException
+import dev.mytrack.core.project.COLOR_MESSAGE
+import dev.mytrack.core.project.COLOR_PATTERN
 import dev.mytrack.core.user.userId
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Size
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.Optional
 import java.util.UUID
 
-private val COLOR = Regex("#[0-9A-Fa-f]{6}")
+private val COLOR = Regex(COLOR_PATTERN)
 
 /** 보내지 않은 필드는 null 입니다. [color] 는 `null` 을 보내 지울 수 있어 Optional 로 구분합니다. */
 class UpdateTagRequest(name: String? = null, val color: Optional<String>? = null) {
@@ -45,7 +47,7 @@ class TagController(private val tags: TagService) {
 		@Valid @RequestBody body: UpdateTagRequest,
 	): TagResponse {
 		if (body.color?.isPresent == true && !COLOR.matches(body.color.get())) {
-			throw ApiException(HttpStatus.BAD_REQUEST, "색은 #0B4F8A 형식입니다.")
+			throw ApiException(HttpStatus.BAD_REQUEST, COLOR_MESSAGE)
 		}
 		return tags.update(jwt.userId, id, body)
 	}

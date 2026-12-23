@@ -124,6 +124,8 @@ erDiagram
 | created_at | timestamptz | |
 | published_at | timestamptz null | Redis로 보낸 시각 |
 
+`index (id) where published_at is null` 보내지 않은 것 조회. ULID 순서가 곧 발생 순서입니다.
+
 ### 2단계 표 (구조만 미리 정함)
 
 | 표 | 열 |

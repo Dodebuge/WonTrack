@@ -4,6 +4,7 @@ plugins {
 	kotlin("plugin.jpa") version "2.4.21"
 	id("org.springframework.boot") version "4.1.4"
 	id("io.spring.dependency-management") version "1.1.7"
+	id("org.jetbrains.kotlinx.kover") version "0.9.11"
 }
 
 group = "dev.mytrack"
@@ -40,6 +41,8 @@ dependencies {
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testImplementation("io.kotest:kotest-assertions-core:6.3.0")
 	testImplementation("org.testcontainers:testcontainers-postgresql")
+	testImplementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0") // 명세 생성은 테스트에서만
+	testImplementation("com.networknt:json-schema-validator:3.0.9")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -55,6 +58,28 @@ tasks.withType<Test> {
 	val initSql = rootDir.resolve("../../infra/db/init.sql")
 	inputs.file(initSql).withPathSensitivity(PathSensitivity.NONE)
 	systemProperty("mytrack.init-sql", initSql.path)
+	// 실제 응답과 이벤트가 계약과 같은지도 검사합니다.
+	val contracts = rootDir.resolve("../../contracts")
+	inputs.dir(contracts).withPathSensitivity(PathSensitivity.RELATIVE)
+	systemProperty("mytrack.contracts", contracts.path)
+}
+
+kover {
+	reports {
+		verify {
+			rule { minBound(90) } // 줄 커버리지 %
+		}
+	}
+}
+
+// 코드에서 contracts/openapi/core-api.yaml 을 다시 만듭니다.
+tasks.register<Test>("updateOpenApi") {
+	group = "documentation"
+	testClassesDirs = sourceSets.test.get().output.classesDirs
+	classpath = sourceSets.test.get().runtimeClasspath
+	filter { includeTestsMatching("*OpenApiTests") }
+	systemProperty("mytrack.update-openapi", "true")
+	outputs.upToDateWhen { false }
 }
 
 tasks.bootRun {

@@ -108,6 +108,16 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
 	)
 	fun takeNextNumber(id: UUID): Int?
 
+	@Query("select next_number from projects where id = :id", nativeQuery = true)
+	fun findNextNumber(id: UUID): Int
+
+	@Modifying
+	@Query("update projects set next_number = :nextNumber where id = :id", nativeQuery = true)
+	fun setNextNumber(id: UUID, nextNumber: Int)
+
+	@Query("select p.key from Project p where p.ownerId = :ownerId and p.key in :keys order by p.key")
+	fun findUsedKeys(ownerId: UUID, keys: Collection<String>): List<String>
+
 	@Query("select count(i) from Issue i where i.project.id = :id")
 	fun countIssues(id: UUID): Long
 

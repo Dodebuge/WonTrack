@@ -26,11 +26,11 @@ import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 
-private const val KEY_PATTERN = "^[A-Z][A-Z0-9]{1,7}$"
-private const val KEY_MESSAGE = "키는 영문 대문자로 시작하는 대문자와 숫자 2~8자입니다."
-private const val COLOR_PATTERN = "^#[0-9A-Fa-f]{6}$"
-private const val COLOR_MESSAGE = "색은 #0B4F8A 형식입니다."
-private const val NAME_MESSAGE = "이름은 1~100자입니다."
+internal const val KEY_PATTERN = "^[A-Z][A-Z0-9]{1,7}$"
+internal const val KEY_MESSAGE = "키는 영문 대문자로 시작하는 대문자와 숫자 2~8자입니다."
+internal const val COLOR_PATTERN = "^#[0-9A-Fa-f]{6}$"
+internal const val COLOR_MESSAGE = "색은 #0B4F8A 형식입니다."
+internal const val NAME_MESSAGE = "이름은 1~100자입니다."
 
 class CreateProjectRequest(
 	@field:NotNull(message = KEY_MESSAGE)

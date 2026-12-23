@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mytrack.events v1",
+  "description": "Redis Stream mytrack.events 의 메시지 한 건. 설명은 docs/ARCHITECTURE.md 6절.",
+  "type": "object",
+  "required": ["id", "type", "occurredAt", "ownerId", "version", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "description": "ULID", "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "type": {
+      "enum": [
+        "project.created", "project.updated", "project.archived", "project.deleted",
+        "issue.created", "issue.updated", "issue.state_changed", "issue.deleted"
+      ]
+    },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "ownerId": { "type": "string", "format": "uuid" },
+    "version": { "const": 1 },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "pattern": "^project\\." } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/projectData" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "issue.created" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/issueCreated" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "issue.updated" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/issueUpdated" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "issue.state_changed" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/issueStateChanged" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "issue.deleted" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/issueDeleted" } } }
+    }
+  ],
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid" },
+    "time": { "type": "string", "format": "date-time" },
+    "nullableTime": { "type": ["string", "null"], "format": "date-time" },
+    "state": {
+      "type": "object",
+      "required": ["id", "name", "isResolved"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "name": { "type": "string" },
+        "isResolved": { "type": "boolean" }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "id", "key", "name", "description", "color", "archivedAt", "states", "createdAt", "updatedAt", "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "key": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": ["string", "null"] },
+        "color": { "type": "string" },
+        "archivedAt": { "$ref": "#/$defs/nullableTime" },
+        "states": { "type": "array", "items": { "$ref": "#/$defs/state" } },
+        "createdAt": { "$ref": "#/$defs/time" },
+        "updatedAt": { "$ref": "#/$defs/time" },
+        "version": { "type": "integer" }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "required": [
+        "id", "key", "projectId", "number", "title", "description", "state", "priority", "dueDate", "tags",
+        "resolvedAt", "createdAt", "updatedAt", "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "key": { "type": "string" },
+        "projectId": { "$ref": "#/$defs/uuid" },
+        "number": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "state": { "$ref": "#/$defs/state" },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "dueDate": { "type": ["string", "null"], "format": "date" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "resolvedAt": { "$ref": "#/$defs/nullableTime" },
+        "createdAt": { "$ref": "#/$defs/time" },
+        "updatedAt": { "$ref": "#/$defs/time" },
+        "version": { "type": "integer" }
+      }
+    },
+    "projectData": {
+      "required": ["project"],
+      "additionalProperties": false,
+      "properties": { "project": { "$ref": "#/$defs/project" } }
+    },
+    "issueCreated": {
+      "required": ["issue"],
+      "additionalProperties": false,
+      "properties": { "issue": { "$ref": "#/$defs/issue" } }
+    },
+    "issueUpdated": {
+      "required": ["issue", "changedFields"],
+      "additionalProperties": false,
+      "properties": {
+        "issue": { "$ref": "#/$defs/issue" },
+        "changedFields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["title", "description", "priority", "dueDate", "tags"] }
+        }
+      }
+    },
+    "issueStateChanged": {
+      "required": ["issueId", "projectId", "from", "to", "resolvedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "issueId": { "$ref": "#/$defs/uuid" },
+        "projectId": { "$ref": "#/$defs/uuid" },
+        "from": { "$ref": "#/$defs/state" },
+        "to": { "$ref": "#/$defs/state" },
+        "resolvedAt": { "$ref": "#/$defs/nullableTime" }
+      }
+    },
+    "issueDeleted": {
+      "required": ["issueId", "projectId"],
+      "additionalProperties": false,
+      "properties": {
+        "issueId": { "$ref": "#/$defs/uuid" },
+        "projectId": { "$ref": "#/$defs/uuid" }
+      }
+    }
+  }
+}

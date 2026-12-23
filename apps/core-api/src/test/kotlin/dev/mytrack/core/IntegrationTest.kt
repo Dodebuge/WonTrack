@@ -1,5 +1,6 @@
 package dev.mytrack.core
 
+import dev.mytrack.core.contract.OpenApiConfig
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -18,10 +19,14 @@ const val ADMIN_PASSWORD = "correct horse battery"
 	properties = [
 		"mytrack.admin.email=Admin@Example.com",
 		"mytrack.admin.password=$ADMIN_PASSWORD",
+		"springdoc.writer-with-order-by-keys=true",
+		"springdoc.default-produces-media-type=application/json",
+		"springdoc.default-flat-param-object=true",
+		"springdoc.override-with-generic-response=false",
 	],
 )
 @AutoConfigureMockMvc
-@Import(PostgresConfig::class, TestApi::class)
+@Import(PostgresConfig::class, OpenApiConfig::class, TestApi::class)
 annotation class IntegrationTest
 
 /** infra/db/init.sql 로 초기화하고 앱처럼 `core` 사용자로 접속해, 권한 문제도 테스트에서 드러나게 합니다. */

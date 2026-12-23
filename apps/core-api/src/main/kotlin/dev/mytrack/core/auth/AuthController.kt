@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.RSAKey
 import dev.mytrack.core.common.ApiException
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.CookieValue
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Duration
 
@@ -58,11 +60,10 @@ class AuthController(
 		tokenResponse(authService.refresh(token))
 
 	@PostMapping("/api/v1/auth/logout")
-	fun logout(@CookieValue(REFRESH_COOKIE, required = false) token: String?): ResponseEntity<Void> {
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	fun logout(@CookieValue(REFRESH_COOKIE, required = false) token: String?, response: HttpServletResponse) {
 		token?.let(authService::logout)
-		return ResponseEntity.noContent()
-			.header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO))
-			.build()
+		response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO))
 	}
 
 	@GetMapping("/api/.well-known/jwks.json")

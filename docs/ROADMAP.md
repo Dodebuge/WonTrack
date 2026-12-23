@@ -77,10 +77,10 @@ gantt
 - 완료 기준: API.md 의 모든 core 엔드포인트가 있고 테스트가 있다
 
 ### 5주차 (1/11 ~ 1/17) M1 마무리
-- [ ] outbox 표와 이벤트 기록 (발행은 12주차, 지금은 표에 쌓기만)
-- [ ] springdoc 으로 OpenAPI 생성 → `contracts/openapi/core-api.yaml` 에 커밋
-- [ ] export/import, 시험판 데이터 가져오기
-- [ ] 테스트 커버리지 확인, 코드 정리
+- [x] outbox 표와 이벤트 기록 (발행은 12주차, 지금은 표에 쌓기만)
+- [x] springdoc 으로 OpenAPI 생성 → `contracts/openapi/core-api.yaml` 에 커밋
+- [x] export/import, 시험판 데이터 가져오기
+- [x] 테스트 커버리지 확인, 코드 정리
 - 완료 기준: OpenAPI 문서가 실제 API와 일치하고 CI가 초록
 
 ### 6주차 (1/18 ~ 1/24) M2 화면 뼈대

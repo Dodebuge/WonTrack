@@ -1,0 +1,1460 @@
+openapi: 3.1.0
+info:
+  title: MyTrack core-api
+  version: v1
+paths:
+  /api/.well-known/jwks.json:
+    get:
+      operationId: auth_jwks
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      tags:
+      - auth
+  /api/v1/auth/login:
+    post:
+      operationId: auth_login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      tags:
+      - auth
+  /api/v1/auth/logout:
+    post:
+      operationId: auth_logout
+      parameters:
+      - in: cookie
+        name: mytrack_refresh
+        required: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      tags:
+      - auth
+  /api/v1/auth/refresh:
+    post:
+      operationId: auth_refresh
+      parameters:
+      - in: cookie
+        name: mytrack_refresh
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      tags:
+      - auth
+  /api/v1/export:
+    get:
+      operationId: transfer_export
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportFile"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - transfer
+  /api/v1/import:
+    post:
+      operationId: transfer_import
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: "#/components/schemas/ExportFile"
+              - $ref: "#/components/schemas/PrototypeFile"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - transfer
+  /api/v1/issues:
+    get:
+      operationId: issue_search
+      parameters:
+      - in: query
+        name: projectId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: state
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: resolved
+        required: false
+        schema:
+          type: boolean
+      - in: query
+        name: priority
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int32
+      - in: query
+        name: tag
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: due
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: sort
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueListResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+  /api/v1/issues/bulk:
+    post:
+      operationId: issue_updateAll
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkUpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueItemsResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+  /api/v1/issues/quick:
+    post:
+      operationId: issue_quickAdd
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickAddRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+  /api/v1/issues/{idOrKey}:
+    delete:
+      operationId: issue_delete
+      parameters:
+      - in: path
+        name: idOrKey
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+    get:
+      operationId: issue_get
+      parameters:
+      - in: path
+        name: idOrKey
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+    patch:
+      operationId: issue_update
+      parameters:
+      - in: path
+        name: idOrKey
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateIssueRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+  /api/v1/issues/{idOrKey}/move:
+    post:
+      operationId: issue_move
+      parameters:
+      - in: path
+        name: idOrKey
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveIssueRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+  /api/v1/me:
+    get:
+      operationId: me_me
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - me
+  /api/v1/projects:
+    get:
+      operationId: project_list
+      parameters:
+      - in: query
+        name: archived
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectListResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+    post:
+      operationId: project_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+  /api/v1/projects/{id}:
+    delete:
+      operationId: project_delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: confirm
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+    get:
+      operationId: project_get
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+    patch:
+      operationId: project_update
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+  /api/v1/projects/{id}/archive:
+    post:
+      operationId: project_archive
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+  /api/v1/projects/{id}/unarchive:
+    post:
+      operationId: project_unarchive
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - project
+  /api/v1/projects/{projectId}/issues:
+    post:
+      operationId: issue_create
+      parameters:
+      - in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIssueRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+  /api/v1/tags:
+    get:
+      operationId: tag_list
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagListResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - tag
+  /api/v1/tags/{id}:
+    delete:
+      operationId: tag_delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - tag
+    patch:
+      operationId: tag_update
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTagRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - tag
+  /api/v1/today:
+    get:
+      operationId: issue_today
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayResponse"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: 오류 (RFC 9457)
+      security:
+      - bearer: []
+      tags:
+      - issue
+components:
+  schemas:
+    BulkChanges:
+      type: object
+      properties:
+        addTags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        priority:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+        removeTags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        stateId:
+          type: string
+          format: uuid
+    BulkUpdateRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+        set:
+          $ref: "#/components/schemas/BulkChanges"
+      required:
+      - ids
+      - set
+    CreateIssueRequest:
+      type: object
+      properties:
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        priority:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+        stateId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - title
+    CreateProjectRequest:
+      type: object
+      properties:
+        color:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        description:
+          type: string
+        key:
+          type: string
+          pattern: "^[A-Z][A-Z0-9]{1,7}$"
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - color
+      - key
+      - name
+    ExportFile:
+      type: object
+      properties:
+        exportedAt:
+          type: string
+          format: date-time
+        format:
+          type: string
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportProject"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTag"
+        version:
+          type: integer
+          format: int32
+      required:
+      - exportedAt
+      - format
+      - projects
+      - tags
+      - version
+    ExportIssue:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        dueDate:
+          type:
+          - string
+          - "null"
+          format: date
+        number:
+          type: integer
+          format: int32
+          maximum: 1000000000
+          minimum: 1
+        priority:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+        resolvedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        state:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - description
+      - dueDate
+      - number
+      - priority
+      - resolvedAt
+      - state
+      - tags
+      - title
+      - updatedAt
+    ExportProject:
+      type: object
+      properties:
+        archivedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        color:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type:
+          - string
+          - "null"
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportIssue"
+        key:
+          type: string
+          pattern: "^[A-Z][A-Z0-9]{1,7}$"
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+        nextNumber:
+          type: integer
+          format: int32
+          minimum: 1
+        states:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportState"
+          minItems: 1
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - archivedAt
+      - color
+      - createdAt
+      - description
+      - issues
+      - key
+      - name
+      - nextNumber
+      - states
+      - updatedAt
+    ExportState:
+      type: object
+      properties:
+        isResolved:
+          type: boolean
+        name:
+          type: string
+          minLength: 1
+      required:
+      - isResolved
+      - name
+    ExportTag:
+      type: object
+      properties:
+        color:
+          type:
+          - string
+          - "null"
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        name:
+          type: string
+          minLength: 1
+      required:
+      - color
+      - name
+    FieldProblem:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      required:
+      - field
+      - message
+    ImportResponse:
+      type: object
+      properties:
+        issues:
+          type: integer
+          format: int32
+        projects:
+          type: integer
+          format: int32
+        tags:
+          type: integer
+          format: int32
+      required:
+      - issues
+      - projects
+      - tags
+    IssueItemsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueResponse"
+      required:
+      - items
+    IssueListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueResponse"
+        nextCursor:
+          type:
+          - string
+          - "null"
+      required:
+      - items
+      - nextCursor
+    IssueResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        dueDate:
+          type:
+          - string
+          - "null"
+          format: date
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        number:
+          type: integer
+          format: int32
+        priority:
+          type: integer
+          format: int32
+        projectId:
+          type: string
+          format: uuid
+        resolvedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        state:
+          $ref: "#/components/schemas/StateResponse"
+        tags:
+          type: array
+          items:
+            type: string
+        title:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int32
+      required:
+      - createdAt
+      - description
+      - dueDate
+      - id
+      - key
+      - number
+      - priority
+      - projectId
+      - resolvedAt
+      - state
+      - tags
+      - title
+      - updatedAt
+      - version
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - email
+      - password
+    MeResponse:
+      type: object
+      properties:
+        displayName:
+          type: string
+        email:
+          type: string
+        id:
+          type: string
+          format: uuid
+        timezone:
+          type: string
+      required:
+      - displayName
+      - email
+      - id
+      - timezone
+    MoveIssueRequest:
+      type: object
+      properties:
+        afterIssueId:
+          type: string
+          format: uuid
+        beforeIssueId:
+          type: string
+          format: uuid
+        stateId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int32
+      required:
+      - stateId
+      - version
+    Problem:
+      type: object
+      properties:
+        detail:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldProblem"
+        instance:
+          type: string
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+      required:
+      - detail
+      - instance
+      - status
+      - title
+    ProjectListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectResponse"
+      required:
+      - items
+    ProjectResponse:
+      type: object
+      properties:
+        archivedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        color:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type:
+          - string
+          - "null"
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        name:
+          type: string
+        openIssueCount:
+          type: integer
+          format: int64
+        states:
+          type: array
+          items:
+            $ref: "#/components/schemas/StateResponse"
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int32
+      required:
+      - archivedAt
+      - color
+      - createdAt
+      - description
+      - id
+      - key
+      - name
+      - openIssueCount
+      - states
+      - updatedAt
+      - version
+    PrototypeFile:
+      type: object
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrototypeIssue"
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrototypeProject"
+      required:
+      - issues
+      - projects
+    PrototypeIssue:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        id:
+          type: string
+        number:
+          type: integer
+          format: int32
+        priority:
+          type: integer
+          format: int32
+        projectId:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        title:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - number
+      - projectId
+      - state
+      - title
+    PrototypeProject:
+      type: object
+      properties:
+        archived:
+          type: boolean
+        color:
+          type: string
+        description:
+          type: string
+        id:
+          type: string
+        key:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - key
+      - name
+    QuickAddRequest:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - projectId
+      - text
+    StateResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        isResolved:
+          type: boolean
+        name:
+          type: string
+      required:
+      - id
+      - isResolved
+      - name
+    TagListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagResponse"
+      required:
+      - items
+    TagResponse:
+      type: object
+      properties:
+        color:
+          type:
+          - string
+          - "null"
+        id:
+          type: string
+          format: uuid
+        issueCount:
+          type: integer
+          format: int64
+        name:
+          type: string
+      required:
+      - color
+      - id
+      - issueCount
+      - name
+    TodayResponse:
+      type: object
+      properties:
+        dueThisWeek:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueResponse"
+        dueToday:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueResponse"
+        overdue:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueResponse"
+        urgentNoDue:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueResponse"
+      required:
+      - dueThisWeek
+      - dueToday
+      - overdue
+      - urgentNoDue
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        tokenType:
+          type: string
+      required:
+      - accessToken
+      - expiresIn
+      - tokenType
+    UpdateIssueRequest:
+      type: object
+      properties:
+        description:
+          type: string
+        dueDate:
+          type:
+          - string
+          - "null"
+          format: date
+        priority:
+          type: integer
+          format: int32
+          maximum: 3
+          minimum: 0
+        stateId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 1
+        version:
+          type: integer
+          format: int32
+      required:
+      - version
+    UpdateProjectRequest:
+      type: object
+      properties:
+        color:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        description:
+          type:
+          - string
+          - "null"
+        key:
+          type: string
+          pattern: "^[A-Z][A-Z0-9]{1,7}$"
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+        version:
+          type: integer
+          format: int32
+      required:
+      - version
+    UpdateTagRequest:
+      type: object
+      properties:
+        color:
+          type:
+          - string
+          - "null"
+        name:
+          type: string
+          maxLength: 50
+          minLength: 1
+  securitySchemes:
+    bearer:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

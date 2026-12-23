@@ -1,6 +1,6 @@
 # MyTrack API 설계
 
-> 작성일 2026-12-09. 실제 기준은 `contracts/openapi/*.yaml` 이고, 이 문서는 그 초안입니다. 모든 요청과 응답은 JSON, 시각은 ISO 8601 UTC.
+> 작성일 2026-12-09. 실제 기준은 `contracts/openapi/*.yaml` 이고, 이 문서는 그 규칙과 이유를 설명합니다. core-api 명세는 코드에서 생성하고 테스트가 둘이 같은지 검사합니다. 모든 요청과 응답은 JSON, 시각은 ISO 8601 UTC.
 
 ## 1. 공통 규칙
 
@@ -108,6 +108,24 @@
 | GET | /export | 전체 JSON |
 | POST | /import | 같은 형식으로 가져오기. 시험판의 데이터 형식도 받음 |
 
+- 내보내기: `{ format: "mytrack", version: 1, exportedAt, tags[], projects[{ ..., states[], issues[] }] }`. id 는 넣지 않고, `issues` 는 보드에 보이는 순서(칸, 칸 안 순서)대로입니다. 비밀번호와 토큰은 들어가지 않습니다.
+- 가져오기는 기존 데이터에 더합니다. 이슈 번호, 만든 때, 완료한 때를 유지하고 id 는 새로 만듭니다. 응답은 `{ projects, issues, tags }` 개수이고, `tags` 는 파일에 나온 태그 수입니다.
+- 이미 있는 프로젝트 키가 하나라도 있으면 409, 값이 잘못되면 400 이고 아무것도 가져오지 않습니다.
+- **[가정]** 시험판 형식은 실제 파일을 확인하지 못해 아래로 추정했습니다. `format` 이 없고 맨 위에 `issues` 가 있으면 시험판으로 봅니다. 11주차에 실제로 옮기기 전에 확인합니다.
+
+```json
+{
+  "projects": [{ "id": "p_1", "key": "BLOG", "name": "블로그 리뉴얼", "color": "#0B4F8A", "archived": false }],
+  "issues": [{
+    "id": "i_42", "projectId": "p_1", "number": 12, "title": "댓글 기능", "description": "",
+    "state": "doing", "priority": 1, "dueDate": "2026-12-20", "tags": ["기능"],
+    "createdAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-02T09:00:00Z", "resolvedAt": null
+  }]
+}
+```
+
+`state` 는 `todo`, `doing`, `done`. `id`, `projectId`, `number`, `title`, `state` 와 프로젝트의 `key`, `name` 만 필수입니다.
+
 ### 이슈 생성과 수정 규칙
 
 - 생성: `title` 만 필수. `description`, `stateId`(기본은 첫 번째 상태), `priority`, `dueDate`, `tags` 는 선택.
@@ -131,7 +149,7 @@ Idempotency-Key: 7f1c...
   "id": "4e2a...", "key": "BLOG-13", "projectId": "0b9c...", "number": 13,
   "title": "댓글 기능 붙이기", "description": "",
   "state": { "id": "...", "name": "할 일", "isResolved": false },
-  "priority": 1, "dueDate": "2026-12-20", "tags": ["기능"],
+  "priority": 1, "dueDate": "2026-12-20", "tags": ["기능"], "resolvedAt": null,
   "createdAt": "2026-12-09T12:00:00Z", "updatedAt": "2026-12-09T12:00:00Z", "version": 1
 }
 ```

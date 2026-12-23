@@ -6,7 +6,9 @@ import com.nimbusds.jwt.SignedJWT
 import dev.mytrack.core.ADMIN_EMAIL
 import dev.mytrack.core.ADMIN_PASSWORD
 import dev.mytrack.core.IntegrationTest
+import dev.mytrack.core.contract.Contracts
 import dev.mytrack.core.user.UserRepository
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -132,6 +134,20 @@ class AuthTests(
 		token.verify(RSASSAVerifier(key)) shouldBe true
 		key.isPrivate shouldBe false
 		body shouldNotContain "\"d\""
+	}
+
+	@Test
+	fun `인증 응답도 명세와 같다`() {
+		fun check(method: String, path: String, status: Int, result: ResultActionsDsl) =
+			Contracts.responseProblems(method, path, status, result.body().ifEmpty { null }?.let(json::readTree)).shouldBeEmpty()
+
+		val login = login()
+		check("post", "/api/v1/auth/login", 200, login)
+		check("post", "/api/v1/auth/login", 401, login(password = "wrong"))
+		check("get", "/api/v1/me", 200, me(accessToken(login)))
+		check("get", "/api/.well-known/jwks.json", 200, mockMvc.get("/api/.well-known/jwks.json"))
+		check("post", "/api/v1/auth/refresh", 200, refresh(login.refreshCookie()))
+		check("post", "/api/v1/auth/logout", 204, mockMvc.post("/api/v1/auth/logout"))
 	}
 
 	private fun login(

@@ -28,9 +28,9 @@ import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 
-private const val TITLE_MESSAGE = "제목은 1~200자입니다."
-private const val PRIORITY_MESSAGE = "우선순위는 0(긴급)~3(낮음)입니다."
-private const val TAGS_MESSAGE = "태그는 20개까지 붙일 수 있습니다."
+internal const val TITLE_MESSAGE = "제목은 1~200자입니다."
+internal const val PRIORITY_MESSAGE = "우선순위는 0(긴급)~3(낮음)입니다."
+internal const val TAGS_MESSAGE = "태그는 20개까지 붙일 수 있습니다."
 private const val IDS_MESSAGE = "ids 는 1~100개입니다."
 
 class CreateIssueRequest(
@@ -115,10 +115,28 @@ data class IssueResponse(
 	val priority: Int,
 	val dueDate: LocalDate?,
 	val tags: List<String>,
+	val resolvedAt: Instant?,
 	val createdAt: Instant,
 	val updatedAt: Instant,
 	val version: Int,
-)
+) {
+	constructor(issue: Issue) : this(
+		id = checkNotNull(issue.id),
+		key = "${issue.project.key}-${issue.number}",
+		projectId = checkNotNull(issue.project.id),
+		number = issue.number,
+		title = issue.title,
+		description = issue.description,
+		state = StateResponse(issue.state),
+		priority = issue.priority,
+		dueDate = issue.dueDate,
+		tags = issue.tags.map { it.name }.sorted(),
+		resolvedAt = issue.resolvedAt,
+		createdAt = issue.createdAt,
+		updatedAt = issue.updatedAt,
+		version = issue.version,
+	)
+}
 
 data class IssueListResponse(val items: List<IssueResponse>, val nextCursor: String?)
 

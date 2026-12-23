@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: &paths
       - "apps/core-api/**"
+      - "contracts/**"
       - "infra/db/**"
       - "mise.toml"
       - ".github/workflows/core-api.yml"
