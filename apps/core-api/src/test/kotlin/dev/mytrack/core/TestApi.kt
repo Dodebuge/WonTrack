@@ -15,8 +15,12 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import java.net.URI
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 
 /** 테스트마다 새 사용자로 API 를 불러, 공유하는 DB 에서도 서로 섞이지 않게 합니다. */
 @TestComponent
@@ -39,7 +43,8 @@ class TestApi(
 	inner class Client(private val token: String) {
 
 		fun get(path: String, status: Int = 200) = call(HttpMethod.GET, path, null, status)
-		fun post(path: String, body: Any? = null, status: Int = 201) = call(HttpMethod.POST, path, body, status)
+		fun post(path: String, body: Any? = null, status: Int = 201, key: String? = null) =
+			call(HttpMethod.POST, path, body, status, key)
 		fun patch(path: String, body: Any, status: Int = 200) = call(HttpMethod.PATCH, path, body, status)
 		fun delete(path: String, status: Int = 204) = call(HttpMethod.DELETE, path, null, status)
 
@@ -49,8 +54,10 @@ class TestApi(
 		fun newIssue(project: JsonNode, vararg fields: Pair<String, Any?>): JsonNode =
 			post("/projects/${project.text("id")}/issues", mapOf("title" to "제목") + fields)
 
-		private fun call(method: HttpMethod, path: String, body: Any?, status: Int): JsonNode {
-			val builder = request(method, "/api/v1$path").header("Authorization", "Bearer $token")
+		private fun call(method: HttpMethod, path: String, body: Any?, status: Int, key: String? = null): JsonNode {
+			// 이미 인코딩한 쿼리를 다시 인코딩하지 않도록 URI 로 넘깁니다.
+			val builder = request(method, URI.create("/api/v1$path")).header("Authorization", "Bearer $token")
+			if (key != null) builder.header("Idempotency-Key", key)
 			if (body != null) builder.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))
 			val response = mockMvc.perform(builder).andReturn().response
 			val text = response.getContentAsString(Charsets.UTF_8)
@@ -68,3 +75,11 @@ fun JsonNode.text(field: String): String = get(field).asString()
 fun JsonNode.int(field: String): Int = get(field).asInt()
 fun JsonNode.texts(field: String): List<String> = get(field).values().map { it.asString() }
 fun JsonNode.errorFields(): List<String> = get("errors").values().map { it.text("field") }.distinct()
+
+/** [action] 을 1..[count] 로 한꺼번에 시작합니다. */
+fun <T> concurrently(count: Int, action: (Int) -> T): List<T> {
+	val barrier = CyclicBarrier(count)
+	return Executors.newFixedThreadPool(count).use { pool ->
+		pool.invokeAll((1..count).map { Callable { barrier.await(); action(it) } }).map { it.get() }
+	}
+}

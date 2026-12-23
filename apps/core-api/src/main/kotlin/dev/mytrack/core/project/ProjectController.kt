@@ -1,5 +1,7 @@
 package dev.mytrack.core.project
 
+import dev.mytrack.core.common.IDEMPOTENCY_KEY
+import dev.mytrack.core.common.Idempotency
 import dev.mytrack.core.user.userId
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -81,7 +84,7 @@ data class ProjectListResponse(val items: List<ProjectResponse>)
 
 @RestController
 @RequestMapping("/api/v1/projects")
-class ProjectController(private val projects: ProjectService) {
+class ProjectController(private val projects: ProjectService, private val idempotency: Idempotency) {
 
 	@GetMapping
 	fun list(
@@ -91,8 +94,14 @@ class ProjectController(private val projects: ProjectService) {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	fun create(@AuthenticationPrincipal jwt: Jwt, @Valid @RequestBody body: CreateProjectRequest) =
-		projects.create(jwt.userId, body)
+	fun create(
+		@AuthenticationPrincipal jwt: Jwt,
+		@RequestHeader(IDEMPOTENCY_KEY, required = false) key: String?,
+		@Valid @RequestBody body: CreateProjectRequest,
+	): ProjectResponse =
+		idempotency.once(jwt.userId, key, "POST /projects", body, ProjectResponse::class.java) {
+			projects.create(jwt.userId, body)
+		}
 
 	@GetMapping("/{id}")
 	fun get(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID) = projects.get(jwt.userId, id)

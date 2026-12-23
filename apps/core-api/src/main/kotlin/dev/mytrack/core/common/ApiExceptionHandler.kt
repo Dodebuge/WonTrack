@@ -29,7 +29,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 	): ResponseEntity<Any>? {
 		val problem = ProblemDetail.forStatusAndDetail(status, "입력값이 올바르지 않습니다.")
 		problem.setProperty("errors", ex.bindingResult.fieldErrors.map {
-			FieldProblem(it.field, it.defaultMessage ?: "올바르지 않은 값입니다.")
+			// 형식이 틀린 쿼리 값의 기본 메시지에는 내부 클래스 이름이 들어 있어 쓰지 않습니다.
+			FieldProblem(it.field, it.defaultMessage?.takeUnless { _ -> it.isBindingFailure } ?: "올바르지 않은 값입니다.")
 		})
 		return handleExceptionInternal(ex, problem, headers, status, request)
 	}

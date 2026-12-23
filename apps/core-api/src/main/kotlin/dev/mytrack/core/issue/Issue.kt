@@ -12,6 +12,7 @@ import jakarta.persistence.ManyToMany
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.persistence.Version
+import org.hibernate.annotations.BatchSize
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.annotations.UuidGenerator
 import org.hibernate.type.SqlTypes
@@ -31,6 +32,7 @@ class Issue(
 	var title: String,
 	var description: String,
 	state: ProjectState,
+	boardRank: String,
 	@JdbcTypeCode(SqlTypes.SMALLINT)
 	var priority: Int,
 	var dueDate: LocalDate?,
@@ -50,8 +52,8 @@ class Issue(
 	var resolvedAt: Instant? = if (state.isResolved) createdAt else null
 		protected set
 
-	/** 번호 순서대로 칸 맨 뒤에 놓입니다. */
-	var boardRank: String = number.toString(36).padStart(6, '0')
+	/** 칸 안 순서. [BoardRank] 참고. */
+	var boardRank: String = boardRank
 		protected set
 
 	var updatedAt: Instant = createdAt
@@ -61,6 +63,7 @@ class Issue(
 		protected set
 
 	@ManyToMany
+	@BatchSize(size = 100) // 목록에서 이슈마다 따로 읽지 않게
 	@JoinTable(
 		name = "issue_tags",
 		joinColumns = [JoinColumn(name = "issue_id")],
@@ -69,8 +72,9 @@ class Issue(
 	val tags: MutableSet<Tag> = mutableSetOf()
 
 	/** 완료 계열끼리 옮길 때는 처음 완료한 시각을 유지합니다. */
-	fun moveTo(newState: ProjectState, now: Instant) {
+	fun moveTo(newState: ProjectState, newRank: String, now: Instant) {
 		state = newState
+		boardRank = newRank
 		resolvedAt = if (newState.isResolved) resolvedAt ?: now else null
 	}
 }
@@ -92,4 +96,37 @@ interface IssueRepository : JpaRepository<Issue, UUID> {
 		""",
 	)
 	fun findOwned(ownerId: UUID, projectKey: String, number: Int): Issue?
+
+	@Query(
+		"""
+		select i from Issue i join fetch i.project p join fetch i.state left join fetch i.tags
+		where i.id in :ids and p.ownerId = :ownerId
+		""",
+	)
+	fun findAllOwned(ownerId: UUID, ids: Collection<UUID>): List<Issue>
+
+	/** 완료하지 않은 이슈 중 [until] 까지 마감이거나, 마감 없이 긴급한 것. */
+	@Query(
+		"""
+		select i from Issue i join fetch i.project p join fetch i.state
+		where p.ownerId = :ownerId and p.archivedAt is null and i.resolvedAt is null
+		  and (i.dueDate <= :until or (i.dueDate is null and i.priority = 0))
+		order by i.dueDate, i.priority, i.createdAt, i.id
+		""",
+	)
+	fun findForToday(ownerId: UUID, until: LocalDate): List<Issue>
+
+	// 아래 순서 조회는 프로젝트를 잠근 뒤에 불러야 합니다.
+
+	@Query("select i.boardRank from Issue i where i.id = :id and i.state.id = :stateId")
+	fun findRank(id: UUID, stateId: UUID): String?
+
+	@Query("select max(i.boardRank) from Issue i where i.state.id = :stateId")
+	fun findLastRank(stateId: UUID): String?
+
+	@Query("select min(i.boardRank) from Issue i where i.state.id = :stateId and i.boardRank > :rank")
+	fun findRankAfter(stateId: UUID, rank: String): String?
+
+	@Query("select max(i.boardRank) from Issue i where i.state.id = :stateId and i.boardRank < :rank")
+	fun findRankBefore(stateId: UUID, rank: String): String?
 }

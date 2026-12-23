@@ -82,7 +82,7 @@ erDiagram
 | state_id | uuid FK project_states | |
 | priority | smallint | 0 긴급, 1 높음, 2 보통, 3 낮음 |
 | due_date | date null | 시각 없이 날짜만, 사용자 시간대 기준 |
-| board_rank | text | 칸 안 순서. LexoRank 방식 문자열이라 사이에 끼워 넣어도 다른 행을 안 고침. 바이트 순서로 비교(`collate "C"`). 새 이슈는 번호를 36진수 6자리로 적은 값에서 시작 |
+| board_rank | text | 칸 안 순서. LexoRank 방식 문자열이라 사이에 끼워 넣어도 다른 행을 안 고침. 바이트 순서로 비교(`collate "C"`). 36진수 6자리로 시작하고 사이에 끼울 자리가 없으면 길어짐 |
 | resolved_at | timestamptz null | 완료 계열 상태로 들어간 시각 |
 | created_at, updated_at | timestamptz | |
 | version | int | 낙관적 잠금. 두 기기 동시 수정 시 409 응답 |
@@ -90,9 +90,9 @@ erDiagram
 제약과 인덱스:
 
 - `unique (project_id, number)`
-- `index (project_id, state_id, board_rank)` 보드 조회
+- `unique index (project_id, state_id, board_rank)` 보드 조회, 같은 칸의 순서 겹침 방지. 순서를 정할 때는 프로젝트 행을 잠금
 - `index (due_date) where resolved_at is null` 오늘 화면, 알림
-- `index using gin (to_tsvector('simple', title || ' ' || description))` 검색
+- 검색은 인덱스 없이 `ilike` 부분 일치. `to_tsvector` 는 단어 단위라 한국어 부분 검색이 안 됨. 느려지면 `pg_trgm` 을 검토
 
 이슈 번호 발급: 같은 트랜잭션에서 `update projects set next_number = next_number + 1 ... returning` 으로 잠그고 받습니다. 지운 번호는 다시 쓰지 않습니다.
 
@@ -104,6 +104,15 @@ erDiagram
 | issue_tags | issue_id, tag_id. PK (issue_id, tag_id) |
 
 태그는 프로젝트를 넘어 공통으로 씁니다.
+
+### idempotency_keys
+
+| 열 | 형식 | 설명 |
+| --- | --- | --- |
+| owner_id, key | uuid, text | PK |
+| request_hash | char(64) | 경로와 본문의 SHA-256. 같은 키에 다른 내용이 왔는지 확인 |
+| response | text | 처음 돌려준 응답 JSON |
+| created_at | timestamptz | 24시간이 지난 행은 다음 생성 요청 때 지움 |
 
 ### outbox
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), project CRUD and single-issue CRUD with tags (no search, board move or tag endpoints yet); the other three apps are skeletons with only `/health`, so much of the architecture below is still planned.
+**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every project, issue, board, quick-add, today and tag endpoint in `docs/API.md` except export/import; the other three apps are skeletons with only `/health`, so much of the architecture below is still planned.
 
 Rule from README: **when a decision changes, update the doc first, then the code.** Items marked **[가정]** are unconfirmed assumptions — ask the user before treating them as settled.
 
@@ -56,4 +56,5 @@ core-api notes:
 - `bootRun` uses the `local` profile (`application-local.yaml`): login is `me@mytrack.local` / `mytrack-local`. Without that profile, `CORE_DB_PASSWORD` is required and logs are JSON.
 - Tests that need the app or DB use `@IntegrationTest`: Testcontainers (Docker required) with the real `infra/db/init.sql`, connecting as the `core` user. Login is rate-limited per IP, so tests use a fresh `remoteAddr` per login. For other endpoints, `TestApi.newUser()` gives an isolated user with a signed token.
 - Throw `ApiException(status, detail)` for client-visible errors; `ApiExceptionHandler` renders every error, including ones from security filters, as Problem Details.
+- In `IssueService`, lock in the order tags → project → issue, and run queries before mutating entities (auto-flush would bump `version` twice). Any code that sets `board_rank` must hold the project row lock.
 - Flyway owns the schema (Hibernate only validates). Never edit a migration that has been pushed; add a new one.

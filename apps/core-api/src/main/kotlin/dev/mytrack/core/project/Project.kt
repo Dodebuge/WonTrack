@@ -97,6 +97,10 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
 	@Query("select p from Project p where p.id = :id and p.ownerId = :ownerId")
 	fun findForUpdate(id: UUID, ownerId: UUID): Project?
 
+	/** 보드 순서를 정하는 동안 같은 프로젝트의 다른 이동과 생성을 막습니다. */
+	@Query("select id from projects where id = :id for update", nativeQuery = true)
+	fun lock(id: UUID): UUID?
+
 	/** 이슈 번호를 하나 발급합니다. 행 잠금이 트랜잭션 끝까지 유지되어 동시에 불러도 겹치지 않습니다. */
 	@Query(
 		"update projects set next_number = next_number + 1 where id = :id returning next_number - 1",

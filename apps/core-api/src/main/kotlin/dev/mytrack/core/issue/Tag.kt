@@ -42,4 +42,27 @@ interface TagRepository : JpaRepository<Tag, UUID> {
 
 	@Query("select t from Tag t where t.ownerId = :ownerId and lower(t.name) = lower(:name)")
 	fun findByName(ownerId: UUID, name: String): Tag?
+
+	fun findByIdAndOwnerId(id: UUID, ownerId: UUID): Tag?
+
+	@Query(
+		"""
+		select t as tag, (select count(i) from Issue i join i.tags it where it = t) as issueCount
+		from Tag t where t.ownerId = :ownerId order by lower(t.name)
+		""",
+	)
+	fun findAllWithCount(ownerId: UUID): List<TagWithCount>
+
+	@Query("select count(i) from Issue i join i.tags t where t.id = :id")
+	fun countIssues(id: UUID): Long
+
+	/** issue_tags 는 DB 의 on delete cascade 로 함께 지워집니다. */
+	@Modifying
+	@Query("delete from Tag t where t.id = :id and t.ownerId = :ownerId")
+	fun deleteOwned(id: UUID, ownerId: UUID): Int
+}
+
+interface TagWithCount {
+	val tag: Tag
+	val issueCount: Long
 }

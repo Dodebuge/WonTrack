@@ -1,5 +1,7 @@
 package dev.mytrack.core.issue
 
+import dev.mytrack.core.common.IDEMPOTENCY_KEY
+import dev.mytrack.core.common.Idempotency
 import dev.mytrack.core.project.StateResponse
 import dev.mytrack.core.user.userId
 import jakarta.validation.Valid
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -28,6 +31,7 @@ import java.util.UUID
 private const val TITLE_MESSAGE = "제목은 1~200자입니다."
 private const val PRIORITY_MESSAGE = "우선순위는 0(긴급)~3(낮음)입니다."
 private const val TAGS_MESSAGE = "태그는 20개까지 붙일 수 있습니다."
+private const val IDS_MESSAGE = "ids 는 1~100개입니다."
 
 class CreateIssueRequest(
 	title: String?,
@@ -63,6 +67,43 @@ class UpdateIssueRequest(
 	val title: String? = title?.trim()
 }
 
+class QuickAddRequest(
+	@field:NotNull(message = "projectId 가 필요합니다.")
+	val projectId: UUID?,
+	@field:NotBlank(message = "내용을 입력해 주세요.")
+	@field:Size(max = 1000, message = "내용은 1000자까지입니다.")
+	val text: String?,
+)
+
+class MoveIssueRequest(
+	@field:NotNull(message = "version 이 필요합니다.")
+	val version: Int?,
+	@field:NotNull(message = "stateId 가 필요합니다.")
+	val stateId: UUID?,
+	val afterIssueId: UUID? = null,
+	val beforeIssueId: UUID? = null,
+)
+
+class BulkUpdateRequest(
+	@field:NotNull(message = IDS_MESSAGE)
+	@field:Size(min = 1, max = 100, message = IDS_MESSAGE)
+	val ids: List<UUID>?,
+	@field:NotNull(message = "set 이 필요합니다.")
+	@field:Valid
+	val set: BulkChanges?,
+)
+
+class BulkChanges(
+	val stateId: UUID? = null,
+	@field:Min(0, message = PRIORITY_MESSAGE)
+	@field:Max(3, message = PRIORITY_MESSAGE)
+	val priority: Int? = null,
+	@field:Size(max = 20, message = TAGS_MESSAGE)
+	val addTags: List<String?>? = null,
+	@field:Size(max = 20, message = TAGS_MESSAGE)
+	val removeTags: List<String?>? = null,
+)
+
 data class IssueResponse(
 	val id: UUID,
 	val key: String,
@@ -79,17 +120,60 @@ data class IssueResponse(
 	val version: Int,
 )
 
+data class IssueListResponse(val items: List<IssueResponse>, val nextCursor: String?)
+
+data class IssueItemsResponse(val items: List<IssueResponse>)
+
+data class TodayResponse(
+	val overdue: List<IssueResponse>,
+	val dueToday: List<IssueResponse>,
+	val dueThisWeek: List<IssueResponse>,
+	val urgentNoDue: List<IssueResponse>,
+)
+
 @RestController
 @RequestMapping("/api/v1")
-class IssueController(private val issues: IssueService) {
+class IssueController(private val issues: IssueService, private val idempotency: Idempotency) {
+
+	@GetMapping("/issues")
+	fun search(@AuthenticationPrincipal jwt: Jwt, @Valid query: IssueQuery) = issues.search(jwt.userId, query)
+
+	@GetMapping("/today")
+	fun today(@AuthenticationPrincipal jwt: Jwt) = issues.today(jwt.userId)
 
 	@PostMapping("/projects/{projectId}/issues")
 	@ResponseStatus(HttpStatus.CREATED)
 	fun create(
 		@AuthenticationPrincipal jwt: Jwt,
 		@PathVariable projectId: UUID,
+		@RequestHeader(IDEMPOTENCY_KEY, required = false) key: String?,
 		@Valid @RequestBody body: CreateIssueRequest,
-	) = issues.create(jwt.userId, projectId, body)
+	): IssueResponse =
+		idempotency.once(jwt.userId, key, "POST /projects/$projectId/issues", body, IssueResponse::class.java) {
+			issues.create(jwt.userId, projectId, body)
+		}
+
+	@PostMapping("/issues/quick")
+	@ResponseStatus(HttpStatus.CREATED)
+	fun quickAdd(
+		@AuthenticationPrincipal jwt: Jwt,
+		@RequestHeader(IDEMPOTENCY_KEY, required = false) key: String?,
+		@Valid @RequestBody body: QuickAddRequest,
+	): IssueResponse =
+		idempotency.once(jwt.userId, key, "POST /issues/quick", body, IssueResponse::class.java) {
+			issues.quickAdd(jwt.userId, checkNotNull(body.projectId), checkNotNull(body.text))
+		}
+
+	@PostMapping("/issues/bulk")
+	fun updateAll(@AuthenticationPrincipal jwt: Jwt, @Valid @RequestBody body: BulkUpdateRequest) =
+		IssueItemsResponse(issues.updateAll(jwt.userId, checkNotNull(body.ids).distinct(), checkNotNull(body.set)))
+
+	@PostMapping("/issues/{idOrKey}/move")
+	fun move(
+		@AuthenticationPrincipal jwt: Jwt,
+		@PathVariable idOrKey: String,
+		@Valid @RequestBody body: MoveIssueRequest,
+	) = issues.move(jwt.userId, idOrKey, body)
 
 	@GetMapping("/issues/{idOrKey}")
 	fun get(@AuthenticationPrincipal jwt: Jwt, @PathVariable idOrKey: String) = issues.get(jwt.userId, idOrKey)

@@ -2,6 +2,7 @@ package dev.mytrack.core.issue
 
 import dev.mytrack.core.IntegrationTest
 import dev.mytrack.core.TestApi
+import dev.mytrack.core.concurrently
 import dev.mytrack.core.errorFields
 import dev.mytrack.core.int
 import dev.mytrack.core.text
@@ -16,9 +17,6 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.repository.findByIdOrNull
 import java.util.UUID
-import java.util.concurrent.Callable
-import java.util.concurrent.CyclicBarrier
-import java.util.concurrent.Executors
 
 @IntegrationTest
 class IssueTests(@Autowired private val api: TestApi, @Autowired private val issues: IssueRepository) {
@@ -156,12 +154,5 @@ class IssueTests(@Autowired private val api: TestApi, @Autowired private val iss
 		me.get("/issues/nope", 404)
 		me.get("/issues/BLOG-99999999999", 404)
 		me.get("/issues/$id")
-	}
-
-	private fun <T> concurrently(count: Int, action: (Int) -> T): List<T> {
-		val barrier = CyclicBarrier(count)
-		return Executors.newFixedThreadPool(count).use { pool ->
-			pool.invokeAll((1..count).map { Callable { barrier.await(); action(it) } }).map { it.get() }
-		}
 	}
 }

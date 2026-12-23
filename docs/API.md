@@ -9,10 +9,10 @@
 | 기본 경로 | core-api `/api/v1`, stats `/stats/v1` |
 | 인증 | `Authorization: Bearer <액세스 토큰>`. 로그인과 토큰 갱신만 예외 |
 | 이슈 식별 | 경로에는 `id`(uuid) 또는 `BLOG-12` 같은 키 둘 다 허용 |
-| 목록 | 커서 방식 `?cursor=&limit=50`, 응답에 `nextCursor` |
+| 목록 | 커서 방식 `?cursor=&limit=50`(최대 100), 응답은 `{ items[], nextCursor }`. 마지막 쪽이면 `nextCursor` 는 `null`. 커서는 같은 `sort` 에서만 씀 |
 | 수정 | `PATCH` 는 보낸 필드만 바꿈. 비울 수 있는 값(`dueDate`, 프로젝트 `description`)은 `null` 을 보내면 지움. 본문에 `version` 필수, 다르면 409 |
 | 오류 | RFC 9457 Problem Details: `{ type, title, status, detail, errors[] }` |
-| 멱등성 | 생성 요청에 `Idempotency-Key` 헤더를 받으면 같은 키의 재요청은 같은 응답 |
+| 멱등성 | 프로젝트·이슈 생성과 빠른 추가에 `Idempotency-Key` 헤더(200자까지)를 받으면 24시간 동안 같은 키의 재요청은 같은 응답. 같은 키로 다른 내용을 보내면 422. 실패한 요청은 기억하지 않음 |
 
 ## 2. core-api
 
@@ -66,19 +66,30 @@
 | 파라미터 | 예 | 뜻 |
 | --- | --- | --- |
 | projectId | `p_1` | 없으면 모든 프로젝트 |
-| q | `댓글` | 제목, 설명, 키 검색 |
+| q | `댓글` | 제목, 설명, 키의 부분 일치. 띄어 쓴 단어는 모두 들어 있어야 함 |
 | state | `todo,doing` | 상태 이름, 여러 개 |
 | resolved | `false` | 열린 것만 |
 | priority | `0,1` | |
-| tag | `버그` | |
+| tag | `버그` | 대소문자를 가리지 않음 |
 | due | `overdue`, `today`, `week`, `none`, `2026-12-01..2026-12-31` | |
-| sort | `priority`, `due`, `updated`, `-created`, `rank` | `-` 는 내림차순 |
+| sort | `priority`, `due`, `updated`, `-created`, `rank` | `-` 는 내림차순. 기본 `-created`. 마감 없는 이슈는 `due`, `-due` 모두 맨 뒤 |
+
+- `due=overdue` 는 완료하지 않은 것만, `week` 는 오늘부터 이번 주 일요일까지. 기간은 양 끝 날짜를 포함합니다. 모두 사용자 시간대 기준.
+- `projectId` 없이 찾으면 보관한 프로젝트의 이슈는 빠집니다.
+
+보드 이동과 여러 개 바꾸기:
+
+- `move`: `afterIssueId` 는 그 이슈 바로 뒤, `beforeIssueId` 는 바로 앞. 둘 다 있으면 `afterIssueId` 를 따르고, 둘 다 없으면 칸 맨 뒤. 기준 이슈가 그 칸에 없으면 409.
+- `PATCH` 나 `bulk` 로 상태를 바꾸면 새 칸 맨 뒤로 갑니다.
+- `bulk`: `ids` 는 1~100개의 uuid, 순서대로 새 칸에 놓임. 응답은 `{ items[] }`. `version` 없이 덮어쓰며, 하나라도 없거나 실패하면 아무것도 바꾸지 않습니다.
 
 ### 오늘 화면용
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | GET | /today | `{overdue[], dueToday[], dueThisWeek[], urgentNoDue[]}` 사용자 시간대 기준 |
+
+완료한 이슈와 보관한 프로젝트는 빠집니다. `dueThisWeek` 는 내일부터 이번 주 일요일까지.
 
 ### 태그
 
@@ -87,6 +98,8 @@
 | GET | /tags | 전체, 사용 수 포함 |
 | PATCH | /tags/{id} | 이름, 색 |
 | DELETE | /tags/{id} | 이슈에서도 빠짐 |
+
+태그 응답은 `{ id, name, color, issueCount }`, 목록은 커서 없이 `{ items[] }`. `PATCH` 에 `version` 은 필요 없고 `color` 는 `null` 로 지웁니다. 이미 있는 이름으로 바꾸면 409.
 
 ### 데이터 이동
 
@@ -146,5 +159,10 @@ Idempotency-Key: 7f1c...
 | `#태그` | 태그, 여러 개 가능 |
 | `오늘`, `내일`, `모레`, `월요일`~`일요일`, `12/24`, `2026-12-24` | 마감일. 요일은 다가오는 그 요일 |
 | 나머지 | 제목 |
+
+- 띄어쓰기로 나눈 낱말 단위로 해석합니다. 해석하지 못한 `!` `#` 낱말과 없는 날짜는 제목에 남습니다.
+- 오늘이 금요일일 때 `금요일` 은 다음 주 금요일입니다. `12/24` 가 이미 지났으면 내년입니다.
+- 날짜가 여러 개면 마지막 것만 마감이고 앞의 것은 제목에 남습니다. 우선순위가 여러 개면 마지막 것을 씁니다.
+- 제목이 비면 400.
 
 예: `도메인 갱신 !긴급 #관리 금요일` → 제목 "도메인 갱신", 긴급, 태그 관리, 마감 이번 금요일.
