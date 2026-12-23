@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: &paths
       - "apps/web/**"
+      - "contracts/openapi/core-api.yaml"
       - "mise.toml"
       - ".github/workflows/web.yml"
   pull_request:
@@ -30,5 +31,7 @@ jobs:
         with:
           install_args: node
       - run: npm ci
+      - run: npm run api:check
       - run: npm run lint
+      - run: npm run test
       - run: npm run build

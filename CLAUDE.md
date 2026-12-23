@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every phase-1 endpoint in `docs/API.md`, and writes events to the `outbox` table (nothing publishes them until week 12); the other three apps are skeletons with only `/health`, so much of the architecture below is still planned.
+**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every phase-1 endpoint in `docs/API.md`, and writes events to the `outbox` table (nothing publishes them until week 12); web has login, the app shell and the sidebar project list (page contents are placeholders); notifier and stats are skeletons with only `/health`, so much of the architecture below is still planned.
 
 Rule from README: **when a decision changes, update the doc first, then the code.** Items marked **[가정]** are unconfirmed assumptions — ask the user before treating them as settled.
 
@@ -44,12 +44,18 @@ Run from each app's directory:
 
 | App (port) | Run | Check everything | Single test |
 | --- | --- | --- | --- |
-| `apps/web` (5173) | `npm run dev` | `npm run lint && npm run build` | no tests yet |
+| `apps/web` (5173) | `npm run dev` | `npm run lint && npm test && npm run build` | `npx vitest run -t '보관함'` |
 | `apps/core-api` (8080) | `./gradlew bootRun` | `./gradlew build` | `./gradlew test --tests '*AuthTests'` |
 | `apps/notifier` (8081) | `go run .` | `gofmt -l . && go vet ./... && go test ./...` | `go test -run TestHealth .` |
 | `apps/stats` (8082) | `uv run uvicorn mytrack_stats.main:app --reload --port 8082` | `uv run ruff check . && uv run ruff format --check . && uv run pytest` | `uv run pytest tests/test_health.py::test_health` |
 
 The Vite dev server proxies `/api` and `/stats` to the backends, mirroring Caddy. Kotlin is pinned above Spring Boot's managed version via `extra["kotlin.version"]` in `build.gradle.kts`; keep it equal to the plugin version.
+
+web notes:
+
+- `src/api/schema.d.ts` is generated from `contracts/openapi/core-api.yaml`: run `npm run api:generate` after the contract changes and commit it (CI runs `api:check`). The generator runs through a pinned `npx` because it does not support TypeScript 7.
+- Call the API with `unwrap(api.GET(...))` inside TanStack Query. `src/api/session.ts` keeps the access token in memory, adds it to requests and refreshes it once on 401; never store it elsewhere.
+- Styles are CSS Modules using the tokens in `src/index.css`; change `docs/UI.md` section 7 first when a token changes. Below 900px the sidebar becomes a horizontal strip.
 
 core-api notes:
 

@@ -6,8 +6,21 @@
   --mute: #5a6070;
   --panel: #f4f6f9;
   --line: #e2e5eb;
+  --field-line: #858c9c; /* 입력창 테두리는 바탕과 3:1 이상 차이 나야 보입니다 */
   --blue: #0b4f8a;
+  --on-blue: #ffffff;
   --red: #c1121f;
+  --side: #0b4f8a;
+  --on-side: #ffffff;
+  --side-hover: rgb(255 255 255 / 10%);
+  --side-active: rgb(255 255 255 / 20%);
+
+  --font-title: 'Literata Variable', 'Noto Serif KR Variable', serif;
+  --font-body: 'IBM Plex Sans KR', system-ui, sans-serif;
+  --text-page: 32px;
+  --text-title: 19px;
+  --text-body: 15px;
+  --text-small: 13px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,15 +30,49 @@
     --mute: #9ba2b2;
     --panel: #151920;
     --line: #262b35;
+    --field-line: #6b7385;
     --blue: #76b6f2;
+    --on-blue: #0f1217;
     --red: #ff6d74;
+    --side: #12263a;
+    --on-side: #e6e8ee;
   }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  padding: 24px;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'IBM Plex Sans KR', system-ui, sans-serif;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-family: var(--font-title);
+  font-size: var(--text-page);
+  line-height: 1.25;
+}
+
+h1 small {
+  color: var(--mute);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
 }

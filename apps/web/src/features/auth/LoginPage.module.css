@@ -1,0 +1,40 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 340px);
+}
+
+.form h1 {
+  margin-bottom: 8px;
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.form input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px 보다 작으면 iOS 가 화면을 확대합니다 */
+}
+
+.error {
+  min-height: 1.5em; /* 오류가 나와도 버튼이 밀리지 않게 */
+  color: var(--red);
+  font-size: var(--text-small);
+}

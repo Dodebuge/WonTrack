@@ -1,0 +1,131 @@
+.nav,
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav {
+  min-width: 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a,
+.archive summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--on-side);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav a:hover,
+.archive summary:hover {
+  background: var(--side-hover);
+}
+
+.nav a[aria-current='page'] {
+  background: var(--side-active);
+  font-weight: 600;
+}
+
+.archive summary::after {
+  content: '▸';
+}
+
+.archive[open] summary::after {
+  content: '▾';
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #fff;
+  border-radius: 3px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  margin-left: auto;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  padding: 8px 12px;
+  font-size: var(--text-small);
+}
+
+.note button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.skeleton {
+  display: grid;
+  gap: 4px;
+  /* 0.3초 안에 끝나면 보이지 않습니다 */
+  animation: appear 0s 0.3s both;
+}
+
+.skeleton span {
+  height: 44px;
+  border-radius: 8px;
+  background: var(--side-hover);
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 899px) {
+  .nav,
+  .list {
+    flex: none; /* 줄어들지 않고 옆으로 넘깁니다 */
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .nav a,
+  .archive summary,
+  .note {
+    white-space: nowrap;
+  }
+
+  .name {
+    max-width: 10em;
+  }
+
+  .archive,
+  .archive[open] {
+    display: flex;
+    align-items: center;
+  }
+
+  .skeleton {
+    grid-auto-flow: column;
+    grid-auto-columns: 100px;
+  }
+}

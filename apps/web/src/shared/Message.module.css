@@ -1,0 +1,10 @@
+.message {
+  display: grid;
+  gap: 16px;
+  place-content: center;
+  justify-items: center;
+  min-height: 50dvh;
+  padding: 24px;
+  color: var(--mute);
+  text-align: center;
+}
