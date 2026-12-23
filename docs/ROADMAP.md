@@ -112,10 +112,13 @@ gantt
 - 완료 기준: UI.md 4.1~4.8 이 모두 동작
 
 ### 11주차 (2/22 ~ 2/28) M3 배포, 실사용 시작
-- [ ] VPS 준비, 도메인 연결, Caddy HTTPS
-- [ ] `compose.prod.yaml`, 이미지 GHCR 푸시, main 병합 시 자동 배포
-- [ ] 매일 pg_dump 백업과 복구 연습 한 번
-- [ ] 시험판 데이터 가져오기
+- [x] 운영 구성: Dockerfile, `compose.prod.yaml`, Caddy HTTPS 와 보안 헤더 (로컬에서 연습)
+- [ ] VPS 준비, 도메인 연결 ([DEPLOY.md](DEPLOY.md) 2절)
+- [x] 이미지 GHCR 푸시, main 병합 시 자동 배포 워크플로
+- [ ] 서버 주소와 키를 등록해 첫 배포 (DEPLOY.md 3절)
+- [x] pg_dump 백업·복구 스크립트와 로컬 복구 연습
+- [ ] 서버에 매일 백업 걸기, 다른 저장소로 복사 (DEPLOY.md 4절)
+- [ ] 시험판 데이터 가져오기 (실제 파일로 형식 확인 필요)
 - 완료 기준: 휴대폰으로 내 도메인에 접속해 이슈를 관리하고, 이번 주부터 MyTrack 개발 이슈를 MyTrack 으로 관리
 
 ### 12주차 (3/1 ~ 3/7) M4 이벤트와 Go 시작

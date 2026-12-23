@@ -14,6 +14,7 @@ Rule from README: **when a decision changes, update the doc first, then the code
 | `docs/DATA-MODEL.md` | per-service DB schemas and value rules |
 | `docs/API.md` | endpoints, query params, quick-add syntax (draft; `contracts/openapi/*.yaml` wins once it exists) |
 | `docs/UI.md` | routes, screen specs, shortcuts, design tokens, `apps/web/src` layout |
+| `docs/DEPLOY.md` | server setup, automatic deploy, backup and restore |
 | `docs/ROADMAP.md` | weekly tasks and "완료 기준" (done criteria) |
 
 ## Planned architecture (the big picture)
@@ -50,6 +51,8 @@ Run from each app's directory:
 | `apps/stats` (8082) | `uv run uvicorn mytrack_stats.main:app --reload --port 8082` | `uv run ruff check . && uv run ruff format --check . && uv run pytest` | `uv run pytest tests/test_health.py::test_health` |
 
 The Vite dev server proxies `/api` and `/stats` to the backends, mirroring Caddy. Kotlin is pinned above Spring Boot's managed version via `extra["kotlin.version"]` in `build.gradle.kts`; keep it equal to the plugin version.
+
+Deploy: after CI passes on `main`, `web.yml` and `core-api.yml` call `deploy.yml`, which pushes images to GHCR and updates the server only when the `DEPLOY_HOST` variable is set (no server exists yet). To try `infra/compose.prod.yaml` locally, copy `infra/` elsewhere and set `COMPOSE_PROJECT_NAME`, `HTTP_PORT` and `HTTPS_PORT`; the same goes for `backup.sh` and `restore.sh`.
 
 web notes:
 

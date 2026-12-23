@@ -1,0 +1,21 @@
+# 인터넷에 열린 유일한 서비스. DOMAIN 의 HTTPS 인증서를 알아서 받고 갱신합니다.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# 이슈 설명의 마크다운에 다른 사이트 그림을 넣을 수 있게 img 만 엽니다.
+		Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy core-api:8080
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

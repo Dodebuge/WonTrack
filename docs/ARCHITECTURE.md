@@ -153,6 +153,7 @@ mytrack/
 │  ├─ compose.yaml          # 로컬 개발
 │  ├─ compose.prod.yaml     # 서버 배포
 │  ├─ Caddyfile
+│  ├─ backup.sh, restore.sh, new-env.sh
 │  └─ db/init.sql           # 스키마와 DB 사용자 생성
 ├─ docs/            # 이 설계 문서들
 └─ .github/workflows/       # 서비스별 CI, 배포
@@ -189,8 +190,8 @@ mytrack/
 | 서버 | **[가정]** 2 vCPU, 4GB 메모리 VPS 한 대 (월 1~2만 원대) |
 | 도메인 | **[가정]** 개인 도메인 하나, Caddy가 HTTPS 자동 발급 |
 | CI | 서비스 폴더가 바뀐 경우에만 해당 서비스 빌드·테스트 (paths 필터) |
-| CD | main 병합 시 이미지 빌드 → GHCR 푸시 → SSH로 `docker compose pull && up -d` |
-| 백업 | 매일 새벽 `pg_dump` 를 압축해 다른 저장소로 복사, 14일 보관 |
+| CD | main 에서 그 앱의 CI 가 통과하면 이미지 빌드 → GHCR 푸시 → SSH로 `docker compose pull && up -d`. 서버 주소(`DEPLOY_HOST`)를 등록하기 전에는 이미지만 올림. 순서와 설정은 [DEPLOY.md](DEPLOY.md) |
+| 백업 | 매일 새벽 `infra/backup.sh` 가 `pg_dump` 를 압축해 두고 다른 저장소로 복사(rclone), 14일 보관. 복사할 곳은 **[가정]** 미정. `infra/restore.sh --check` 로 운영 DB 를 건드리지 않고 복구를 연습 |
 | 로그 | 모든 서비스 JSON 한 줄 로그, `docker compose logs` 로 확인 |
 | 헬스체크 | 서비스마다 `/health`. Compose healthcheck에 연결 |
 | 비밀값 | 서버의 `.env` 파일(깃에 올리지 않음), GitHub Actions Secrets |
@@ -199,6 +200,7 @@ mytrack/
 
 ## 10. 보안 기본
 
+- 운영 구성에는 지금 쓰는 서비스(Caddy, web, core-api, PostgreSQL)만 둡니다. Redis 와 notifier 는 12주차, stats 는 14주차에 더합니다.
 - 공개되는 것은 Caddy의 80, 443 포트뿐입니다. DB와 Redis는 내부 네트워크에만 둡니다.
 - 서비스마다 DB 사용자를 따로 두고, 자기 스키마 권한만 줍니다.
 - 비밀번호는 Argon2id로 저장하고, 로그인 실패는 IP당 분당 5회로 제한합니다.

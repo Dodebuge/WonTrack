@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: core-api-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # 배포 중인 실행을 끊지 않게
 
 jobs:
   build:
@@ -33,3 +33,14 @@ jobs:
           install_args: java
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew build
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      app: core-api
+    secrets: inherit

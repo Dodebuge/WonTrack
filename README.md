@@ -35,6 +35,7 @@ web 개발 서버가 `/api` 는 core-api 로, `/stats` 는 stats 로 넘겨줍�
 | [DATA-MODEL.md](docs/DATA-MODEL.md) | 서비스별 DB 스키마와 표, 값 규칙 |
 | [API.md](docs/API.md) | core-api 와 stats 의 엔드포인트, 빠른 추가 문법 |
 | [UI.md](docs/UI.md) | 화면 구조, 라우팅, 화면별 명세, 상호작용, 디자인 토큰 |
+| [DEPLOY.md](docs/DEPLOY.md) | 서버 준비, 자동 배포, 백업과 복구 |
 | [ROADMAP.md](docs/ROADMAP.md) | 17주 개발 일정, 주차별 작업과 완료 기준 |
 
 문서 안의 **[가정]** 표시는 아직 확인하지 않은 부분입니다. 개발하면서 바뀌면 문서를 먼저 고치고 코드를 고칩니다.
