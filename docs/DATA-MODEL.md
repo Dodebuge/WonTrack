@@ -52,6 +52,7 @@ erDiagram
 | next_number | int | 다음 이슈 번호, 1부터 |
 | archived_at | timestamptz null | 보관 시각 |
 | created_at, updated_at | timestamptz | |
+| version | int | 낙관적 잠금. 이슈 번호 발급으로는 바뀌지 않음 |
 
 제약: `unique (owner_id, key)`
 
@@ -81,7 +82,7 @@ erDiagram
 | state_id | uuid FK project_states | |
 | priority | smallint | 0 긴급, 1 높음, 2 보통, 3 낮음 |
 | due_date | date null | 시각 없이 날짜만, 사용자 시간대 기준 |
-| board_rank | text | 칸 안 순서. LexoRank 방식 문자열이라 사이에 끼워 넣어도 다른 행을 안 고침 |
+| board_rank | text | 칸 안 순서. LexoRank 방식 문자열이라 사이에 끼워 넣어도 다른 행을 안 고침. 바이트 순서로 비교(`collate "C"`). 새 이슈는 번호를 36진수 6자리로 적은 값에서 시작 |
 | resolved_at | timestamptz null | 완료 계열 상태로 들어간 시각 |
 | created_at, updated_at | timestamptz | |
 | version | int | 낙관적 잠금. 두 기기 동시 수정 시 409 응답 |
@@ -146,7 +147,9 @@ erDiagram
 | 항목 | 규칙 |
 | --- | --- |
 | 프로젝트 키 | `^[A-Z][A-Z0-9]{1,7}$` |
+| 프로젝트 이름 | 1~100자, 앞뒤 공백 제거 |
 | 제목 | 1~200자, 앞뒤 공백 제거 |
+| 태그 | 이름 1~50자, 앞뒤 공백 제거. 이슈 하나에 20개까지 |
 | 우선순위 | 0~3, 기본 2(보통) |
 | 마감 | 날짜만. "기한 지남"은 사용자 시간대의 오늘보다 이전이고 미완료일 때 |
 | 시각 | DB는 모두 UTC `timestamptz`, 화면에서 사용자 시간대로 표시 |

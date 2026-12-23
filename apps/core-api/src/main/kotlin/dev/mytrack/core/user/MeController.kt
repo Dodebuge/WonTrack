@@ -16,7 +16,7 @@ class MeController(private val users: UserRepository) {
 
 	@GetMapping("/api/v1/me")
 	fun me(@AuthenticationPrincipal jwt: Jwt): MeResponse {
-		val user = users.findByIdOrNull(UUID.fromString(jwt.subject))
+		val user = users.findByIdOrNull(jwt.userId)
 			?: throw ApiException(HttpStatus.UNAUTHORIZED, "사용자를 찾을 수 없습니다.")
 		return MeResponse(checkNotNull(user.id), user.email, user.displayName, user.timezone)
 	}

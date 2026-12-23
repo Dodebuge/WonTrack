@@ -21,7 +21,7 @@ const val ADMIN_PASSWORD = "correct horse battery"
 	],
 )
 @AutoConfigureMockMvc
-@Import(PostgresConfig::class)
+@Import(PostgresConfig::class, TestApi::class)
 annotation class IntegrationTest
 
 /** infra/db/init.sql 로 초기화하고 앱처럼 `core` 사용자로 접속해, 권한 문제도 테스트에서 드러나게 합니다. */

@@ -1,6 +1,7 @@
 package dev.mytrack.core.common
 
 import org.slf4j.LoggerFactory
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
@@ -32,6 +33,11 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
 		})
 		return handleExceptionInternal(ex, problem, headers, status, request)
 	}
+
+	/** 같은 version 으로 동시에 들어온 수정 중 늦은 쪽. */
+	@ExceptionHandler(OptimisticLockingFailureException::class)
+	fun handleConflict(ex: OptimisticLockingFailureException): ProblemDetail =
+		ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, VERSION_CONFLICT)
 
 	@ExceptionHandler(Exception::class)
 	fun handleUnexpected(ex: Exception): ProblemDetail {

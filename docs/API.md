@@ -10,7 +10,7 @@
 | 인증 | `Authorization: Bearer <액세스 토큰>`. 로그인과 토큰 갱신만 예외 |
 | 이슈 식별 | 경로에는 `id`(uuid) 또는 `BLOG-12` 같은 키 둘 다 허용 |
 | 목록 | 커서 방식 `?cursor=&limit=50`, 응답에 `nextCursor` |
-| 수정 | `PATCH` 는 보낸 필드만 바꿈. 본문에 `version` 필수, 다르면 409 |
+| 수정 | `PATCH` 는 보낸 필드만 바꿈. 비울 수 있는 값(`dueDate`, 프로젝트 `description`)은 `null` 을 보내면 지움. 본문에 `version` 필수, 다르면 409 |
 | 오류 | RFC 9457 Problem Details: `{ type, title, status, detail, errors[] }` |
 | 멱등성 | 생성 요청에 `Idempotency-Key` 헤더를 받으면 같은 키의 재요청은 같은 응답 |
 
@@ -41,7 +41,11 @@
 | PATCH | /projects/{id} | 이름, 키, 색, 설명 |
 | POST | /projects/{id}/archive | 보관 |
 | POST | /projects/{id}/unarchive | 보관 해제 |
-| DELETE | /projects/{id} | 이슈까지 삭제. 이슈가 있으면 `?confirm=true` 필요 |
+| DELETE | /projects/{id} | 이슈까지 삭제. 이슈가 있으면 `?confirm=true` 필요, 없으면 409 |
+
+- 응답: `{ id, key, name, description, color, archivedAt, openIssueCount, states[{id, name, isResolved}], createdAt, updatedAt, version }`. 목록과 상세가 같은 모양입니다.
+- 목록은 개수가 적으므로 커서 없이 `{ items[] }` 로 모두 돌려줍니다. `archived=true` 면 보관한 것만 나옵니다.
+- 같은 키의 프로젝트가 이미 있으면 409.
 
 ### 이슈
 
@@ -90,6 +94,13 @@
 | --- | --- | --- |
 | GET | /export | 전체 JSON |
 | POST | /import | 같은 형식으로 가져오기. 시험판의 데이터 형식도 받음 |
+
+### 이슈 생성과 수정 규칙
+
+- 생성: `title` 만 필수. `description`, `stateId`(기본은 첫 번째 상태), `priority`, `dueDate`, `tags` 는 선택.
+- 수정: 위 필드 중 보낸 것만 바꿈. `tags` 는 보낸 목록으로 통째로 바꿈.
+- `tags` 는 이름 목록이고, 없는 태그는 새로 만듭니다. 대소문자만 다른 이름은 같은 태그입니다.
+- 다른 프로젝트의 `stateId` 는 400. 다른 사용자의 프로젝트와 이슈는 404.
 
 ### 예시: 이슈 생성
 
