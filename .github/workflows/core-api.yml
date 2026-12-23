@@ -1,0 +1,33 @@
+name: core-api
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "apps/core-api/**"
+      - "mise.toml"
+      - ".github/workflows/core-api.yml"
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/core-api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: java
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew build

@@ -48,10 +48,10 @@ gantt
 각 주의 마지막 줄 "완료 기준"을 만족하면 다음 주로 넘어갑니다.
 
 ### 1주차 (12/14 ~ 12/20) M0 준비
-- [ ] GitHub 저장소 만들고 `apps/`, `contracts/`, `infra/`, `docs/` 폴더 구조 잡기 (ARCHITECTURE.md 7절)
-- [ ] 이 docs 폴더 옮겨 넣기
-- [ ] `infra/compose.yaml`: PostgreSQL, Redis. `infra/db/init.sql` 로 스키마 3개와 DB 사용자 3명 생성
-- [ ] 각 앱 빈 프로젝트 생성: Spring Initializr(Kotlin, Gradle), Vite React TS, `go mod init`, `uv init`
+- [x] GitHub 저장소 만들고 `apps/`, `contracts/`, `infra/`, `docs/` 폴더 구조 잡기 (ARCHITECTURE.md 7절)
+- [x] 이 docs 폴더 옮겨 넣기
+- [x] `infra/compose.yaml`: PostgreSQL, Redis. `infra/db/init.sql` 로 스키마 3개와 DB 사용자 3명 생성
+- [x] 각 앱 빈 프로젝트 생성: Spring Initializr(Kotlin, Gradle), Vite React TS, `go mod init`, `uv init`
 - [ ] GitHub Actions: 서비스별 빌드 워크플로 4개 (paths 필터)
 - 완료 기준: 새 컴퓨터에서 README 순서대로 하면 30분 안에 모든 앱이 빈 화면·빈 응답이라도 뜬다
 

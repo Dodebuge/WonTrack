@@ -1,0 +1,41 @@
+# 로컬 개발용. 기본 비밀번호는 로컬 전용이며, 포트는 이 컴퓨터에서만 접근됩니다.
+name: mytrack
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: mytrack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:-core}
+      NOTIFIER_DB_PASSWORD: ${NOTIFIER_DB_PASSWORD:-notifier}
+      STATS_DB_PASSWORD: ${STATS_DB_PASSWORD:-stats}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # 첫 실행의 초기화용 임시 서버는 TCP 를 열지 않으므로 -h 로 진짜 준비 상태를 확인
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mytrack"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  redisdata:

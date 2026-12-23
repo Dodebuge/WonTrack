@@ -4,17 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Design-only so far: no code, no build, no tests. The repo holds the design docs (Korean) for **MyTrack**, a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Work follows the 17-week plan in `ROADMAP.md` (starts 2026-12-14, week 1 = monorepo scaffolding).
+**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. All four apps are skeletons (the backends only have `/health`), so most of the architecture below is still planned.
 
 Rule from README: **when a decision changes, update the doc first, then the code.** Items marked **[가정]** are unconfirmed assumptions — ask the user before treating them as settled.
 
 | Doc | Source of truth for |
 | --- | --- |
-| `ARCHITECTURE.md` | services, event contract, tech choices, deploy, security |
-| `DATA-MODEL.md` | per-service DB schemas and value rules |
-| `API.md` | endpoints, query params, quick-add syntax (draft; `contracts/openapi/*.yaml` wins once it exists) |
-| `UI.md` | routes, screen specs, shortcuts, design tokens, `apps/web/src` layout |
-| `ROADMAP.md` | weekly tasks and "완료 기준" (done criteria) |
+| `docs/ARCHITECTURE.md` | services, event contract, tech choices, deploy, security |
+| `docs/DATA-MODEL.md` | per-service DB schemas and value rules |
+| `docs/API.md` | endpoints, query params, quick-add syntax (draft; `contracts/openapi/*.yaml` wins once it exists) |
+| `docs/UI.md` | routes, screen specs, shortcuts, design tokens, `apps/web/src` layout |
+| `docs/ROADMAP.md` | weekly tasks and "완료 기준" (done criteria) |
 
 ## Planned architecture (the big picture)
 
@@ -38,4 +38,15 @@ Cross-cutting invariants that span multiple services:
 
 ## Commands
 
-None yet. Once scaffolded (ROADMAP week 1), local infra is `docker compose -f infra/compose.yaml up`, and CI runs per-service via GitHub Actions `paths` filters. Add the real build/test/single-test commands here when each app is created.
+Tool versions are pinned in `mise.toml` (CI uses it too). If mise is not activated in the shell, prefix commands with `mise exec --`. Local infra: `docker compose -f infra/compose.yaml up -d --wait`. `infra/db/init.sql` only runs on an empty volume; `down -v` resets it (and deletes local data).
+
+Run from each app's directory:
+
+| App (port) | Run | Check everything | Single test |
+| --- | --- | --- | --- |
+| `apps/web` (5173) | `npm run dev` | `npm run lint && npm run build` | no tests yet |
+| `apps/core-api` (8080) | `./gradlew bootRun` | `./gradlew build` | `./gradlew test --tests '*HealthTests'` |
+| `apps/notifier` (8081) | `go run .` | `gofmt -l . && go vet ./... && go test ./...` | `go test -run TestHealth .` |
+| `apps/stats` (8082) | `uv run uvicorn mytrack_stats.main:app --reload --port 8082` | `uv run ruff check . && uv run ruff format --check . && uv run pytest` | `uv run pytest tests/test_health.py::test_health` |
+
+The Vite dev server proxies `/api` and `/stats` to the backends, mirroring Caddy. Kotlin is pinned above Spring Boot's managed version via `extra["kotlin.version"]` in `build.gradle.kts`; keep it equal to the plugin version.

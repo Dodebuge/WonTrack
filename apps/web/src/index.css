@@ -1,0 +1,31 @@
+/* 디자인 토큰: docs/UI.md 7절 */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --ink: #10131a;
+  --mute: #5a6070;
+  --panel: #f4f6f9;
+  --line: #e2e5eb;
+  --blue: #0b4f8a;
+  --red: #c1121f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1217;
+    --ink: #e6e8ee;
+    --mute: #9ba2b2;
+    --panel: #151920;
+    --line: #262b35;
+    --blue: #76b6f2;
+    --red: #ff6d74;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans KR', system-ui, sans-serif;
+}
