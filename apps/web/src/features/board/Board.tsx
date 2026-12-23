@@ -18,15 +18,17 @@ import { type ReactNode, useId, useRef, useState } from 'react'
 import { Button } from '../../shared/Button'
 import { Message } from '../../shared/Message'
 import { useToday } from '../auth/useToday'
+import type { Issue } from '../issue/issue'
 import type { Project } from '../projects/useProjects'
 import styles from './Board.module.css'
+import { ColumnAdd } from './ColumnAdd'
 import { DraggableCard } from './DraggableCard'
 import { IssueCard } from './IssueCard'
 import {
   type BoardColumn,
+  type BoardScope,
   columnKey,
   columnsOf,
-  type Issue,
   isInColumn,
   useOpenIssues,
   useResolvedIssues,
@@ -34,9 +36,9 @@ import {
 import { type BoardMoves, useMoveIssue } from './useMoveIssue'
 
 type Props = {
-  /** 칸을 정할 프로젝트. `projectId` 가 없으면 모든 프로젝트 보기입니다. */
+  /** 칸을 정할 프로젝트 */
   projects: Project[]
-  projectId?: string
+  scope: BoardScope
 }
 
 /** 끄는 동안 다른 칸에 미리 보여줄 자리. 아직 저장하지 않은 것입니다. */
@@ -52,9 +54,9 @@ type Shared = {
   focusIdRef: { current: string | null }
 }
 
-export function Board({ projects, projectId }: Props) {
-  const open = useOpenIssues(projectId)
-  const moves = useMoveIssue(projects, projectId)
+export function Board({ projects, scope }: Props) {
+  const open = useOpenIssues(scope)
+  const moves = useMoveIssue(projects, scope)
   const today = useToday()
   const [dragged, setDragged] = useState<Issue | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -102,7 +104,7 @@ export function Board({ projects, projectId }: Props) {
     setPreview(null)
   }
 
-  const cardProjects = projectId ? undefined : projects
+  const cardProjects = scope.projectId ? undefined : projects
   const shared: Shared = { cardProjects, dragged, preview, moves, focusIdRef }
   return (
     <DndContext
@@ -117,7 +119,7 @@ export function Board({ projects, projectId }: Props) {
       <div className={styles.board} data-dragging={dragged !== null || undefined}>
         {columns.map((column) =>
           column.isResolved ? (
-            <ResolvedColumn key={columnKey(column)} column={column} projectId={projectId} {...shared} />
+            <ResolvedColumn key={columnKey(column)} column={column} scope={scope} {...shared} />
           ) : (
             <Column
               key={columnKey(column)}
@@ -165,8 +167,8 @@ const SILENT: Announcements = {
   onDragCancel: () => undefined,
 }
 
-function ResolvedColumn({ projectId, ...props }: Shared & { column: BoardColumn; projectId?: string }) {
-  const resolved = useResolvedIssues(props.column.name, projectId)
+function ResolvedColumn({ scope, ...props }: Shared & { column: BoardColumn; scope: BoardScope }) {
+  const resolved = useResolvedIssues(props.column.name, scope)
   // 이미 보이는 카드를 뒤에서 새로 고치다 실패한 것은 알리지 않습니다.
   const isFailed = resolved.isFetchNextPageError || (resolved.isError && !resolved.data)
   return (
@@ -203,6 +205,8 @@ function Column({ column, issues, hasMore, isFailed, children, ...shared }: Colu
   const titleId = useId()
   const today = useToday()
   const key = columnKey(column)
+  // 어느 프로젝트에 만들지 정해진 보드에서만 칸에 바로 추가합니다.
+  const addTo = cardProjects ? undefined : moves.columnState(column)
   const isAllowed = !dragged || moves.stateFor(dragged, column) !== undefined
   const { setNodeRef } = useDroppable({ id: key, data: { columnKey: key } })
 
@@ -218,6 +222,7 @@ function Column({ column, issues, hasMore, isFailed, children, ...shared }: Colu
       className={styles.column}
       aria-labelledby={titleId}
       data-blocked={!isAllowed || undefined}
+      data-card-group
     >
       <h2 id={titleId}>
         {column.name}{' '}
@@ -253,6 +258,7 @@ function Column({ column, issues, hasMore, isFailed, children, ...shared }: Colu
         </SortableContext>
       )}
       {children}
+      {addTo && <ColumnAdd state={addTo} projectId={addTo.projectId} />}
     </section>
   )
 }

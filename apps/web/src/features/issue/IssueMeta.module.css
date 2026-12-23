@@ -1,0 +1,67 @@
+.project {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.priority::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--dot);
+  border-radius: 50%;
+  background: var(--dot-fill, transparent);
+  content: '';
+}
+
+.urgent {
+  --dot: var(--red);
+  --dot-fill: var(--red);
+
+  color: var(--red);
+  font-weight: 600;
+}
+
+.high {
+  --dot: var(--red);
+}
+
+.normal {
+  --dot: var(--blue);
+  --dot-fill: var(--blue);
+}
+
+.low {
+  --dot: var(--field-line);
+}
+
+.overdue {
+  color: var(--red);
+}
+
+.soon {
+  color: var(--blue);
+}
+
+.later {
+  color: var(--mute);
+}
+
+.due {
+  white-space: nowrap;
+}

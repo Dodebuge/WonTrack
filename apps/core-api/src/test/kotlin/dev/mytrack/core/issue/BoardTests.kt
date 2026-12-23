@@ -55,6 +55,7 @@ class BoardTests(@Autowired private val api: TestApi) {
 		column("할 일").shouldContainExactly("c")
 		column("완료").shouldContainExactly("b", "a")
 		me.get("/projects/${project.text("id")}").int("openIssueCount") shouldBe 1
+		me.get("/projects/${project.text("id")}").int("issueCount") shouldBe 3
 	}
 
 	@Test

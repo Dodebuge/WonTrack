@@ -43,7 +43,7 @@
 | POST | /projects/{id}/unarchive | 보관 해제 |
 | DELETE | /projects/{id} | 이슈까지 삭제. 이슈가 있으면 `?confirm=true` 필요, 없으면 409 |
 
-- 응답: `{ id, key, name, description, color, archivedAt, openIssueCount, states[{id, name, isResolved}], createdAt, updatedAt, version }`. 목록과 상세가 같은 모양입니다.
+- 응답: `{ id, key, name, description, color, archivedAt, issueCount, openIssueCount, states[{id, name, isResolved}], createdAt, updatedAt, version }`. 목록과 상세가 같은 모양입니다. `issueCount` 는 완료한 것까지 센 전체 이슈 수로, 삭제를 확인할 때 보여줍니다.
 - 목록은 개수가 적으므로 커서 없이 `{ items[] }` 로 모두 돌려줍니다. `archived=true` 면 보관한 것만 나옵니다.
 - 같은 키의 프로젝트가 이미 있으면 409.
 

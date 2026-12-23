@@ -493,6 +493,8 @@ export interface components {
             description: string | null;
             /** Format: uuid */
             id: string;
+            /** Format: int64 */
+            issueCount: number;
             key: string;
             name: string;
             /** Format: int64 */

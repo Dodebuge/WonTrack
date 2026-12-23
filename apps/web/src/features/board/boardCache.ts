@@ -1,24 +1,25 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query'
 import type { components } from '../../api/schema'
-import { type BoardColumn, type Issue, isInColumn, openIssuesKey, resolvedIssuesKey } from './useBoard'
+import type { Issue } from '../issue/issue'
+import { type BoardColumn, type BoardScope, isInColumn, openIssuesKey, resolvedIssuesKey } from './useBoard'
 
 type ResolvedPages = InfiniteData<components['schemas']['IssueListResponse']>
 
 /** 보드 하나가 쓰는 캐시. 화면에 보이는 순서 그대로 읽고 씁니다. */
-export function boardCache(queryClient: QueryClient, projectId: string | undefined) {
+export function boardCache(queryClient: QueryClient, scope: BoardScope) {
   function read(column: BoardColumn): Issue[] {
     if (column.isResolved) {
-      const data = queryClient.getQueryData<ResolvedPages>(resolvedIssuesKey(column.name, projectId))
+      const data = queryClient.getQueryData<ResolvedPages>(resolvedIssuesKey(column.name, scope))
       return data?.pages.flatMap((page) => page.items) ?? []
     }
-    const open = queryClient.getQueryData<Issue[]>(openIssuesKey(projectId)) ?? []
+    const open = queryClient.getQueryData<Issue[]>(openIssuesKey(scope)) ?? []
     return open.filter((issue) => isInColumn(issue, column))
   }
 
   function write(column: BoardColumn, issues: Issue[]) {
     if (column.isResolved) {
       queryClient.setQueryData<ResolvedPages>(
-        resolvedIssuesKey(column.name, projectId),
+        resolvedIssuesKey(column.name, scope),
         // 쪽 나눔은 다음에 새로 읽을 때 다시 맞춰지므로 첫 쪽에 모읍니다.
         (old) =>
           old && {
@@ -29,7 +30,7 @@ export function boardCache(queryClient: QueryClient, projectId: string | undefin
       return
     }
     queryClient.setQueryData<Issue[]>(
-      openIssuesKey(projectId),
+      openIssuesKey(scope),
       (old) => old && [...old.filter((issue) => !isInColumn(issue, column)), ...issues],
     )
   }
@@ -50,14 +51,6 @@ export function boardCache(queryClient: QueryClient, projectId: string | undefin
         read(to)
           .filter((item) => item.id !== issue.id)
           .toSpliced(index, 0, issue),
-      )
-    },
-
-    replace(issue: Issue) {
-      const column = issue.state
-      write(
-        column,
-        read(column).map((item) => (item.id === issue.id ? issue : item)),
       )
     },
   }

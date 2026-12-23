@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dateIn, describeDue } from './date'
+import { dateIn, describeDue, formatDateTime, formatDateWithWeekday } from './date'
 
 test('오늘은 사용자 시간대로 정한다', () => {
   const now = new Date('2026-12-31T15:30:00Z')
@@ -19,4 +19,9 @@ test.each([
 
 test('완료한 이슈는 지났어도 날짜만 보여준다', () => {
   expect(describeDue('2026-12-21', '2026-12-23', true)).toEqual({ label: '12월 21일', tone: 'later' })
+})
+
+test('요일과 시각은 사용자 시간대로 보여준다', () => {
+  expect(formatDateWithWeekday('2026-12-12', '2026-12-09')).toBe('12월 12일 토')
+  expect(formatDateTime('2026-12-31T15:30:00Z', 'Asia/Seoul', '2026-12-31')).toBe('2027년 1월 1일 00:30')
 })

@@ -71,3 +71,10 @@
     padding: 16px;
   }
 }
+
+/* 오른쪽 아래 "새 이슈" 버튼에 마지막 카드가 가려지지 않게 */
+@media (max-width: 599px) {
+  .main {
+    padding-bottom: 88px;
+  }
+}

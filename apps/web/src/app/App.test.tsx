@@ -16,6 +16,7 @@ const project = (key: string, name: string, openIssueCount: number, archived = f
   description: null,
   color: '#0B4F8A',
   archivedAt: archived ? '2026-12-01T00:00:00Z' : null,
+  issueCount: openIssueCount,
   openIssueCount,
   states: [],
   createdAt: '2026-12-01T00:00:00Z',
@@ -98,7 +99,7 @@ test('로그인하면 보던 주소로 돌아가고 프로젝트 목록이 보�
   expect(await screen.findByRole('link', { name: /^이사 준비/ })).toBeTruthy()
   expect(screen.getByLabelText('열린 이슈 3개')).toBeTruthy()
   expect(address()).toBe('/p/BLOG/board?due=today')
-  expect(screen.getByRole('link', { current: 'page' }).textContent).toContain('블로그 리뉴얼')
+  expect(screen.getAllByRole('link', { current: 'page' })[0].textContent).toContain('블로그 리뉴얼')
   expect(screen.getByRole('heading', { name: /블로그 리뉴얼/ })).toBeTruthy()
 })
 

@@ -73,9 +73,10 @@ class ProjectState(
 		protected set
 }
 
-interface OpenIssueCount {
+interface IssueCount {
 	val projectId: UUID
 	val total: Long
+	val open: Long
 }
 
 interface ProjectRepository : JpaRepository<Project, UUID> {
@@ -126,12 +127,11 @@ interface ProjectRepository : JpaRepository<Project, UUID> {
 
 	@Query(
 		"""
-		select i.project.id as projectId, count(i) as total from Issue i
-		where i.project.ownerId = :ownerId and i.resolvedAt is null
-		group by i.project.id
+		select i.project.id as projectId, count(i) as total, count(case when i.resolvedAt is null then 1 end) as open
+		from Issue i where i.project.ownerId = :ownerId group by i.project.id
 		""",
 	)
-	fun countOpenIssuesByProject(ownerId: UUID): List<OpenIssueCount>
+	fun countIssuesByProject(ownerId: UUID): List<IssueCount>
 
 	/** 상태와 이슈는 DB 의 on delete cascade 로 함께 지워집니다. */
 	@Modifying

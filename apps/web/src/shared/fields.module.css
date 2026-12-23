@@ -1,0 +1,27 @@
+/* 도구 줄과 상세 패널에서 함께 쓰는 입력 모양 */
+.field {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px 보다 작으면 iOS 가 화면을 확대합니다 */
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--mute);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

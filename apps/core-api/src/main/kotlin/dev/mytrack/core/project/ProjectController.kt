@@ -73,6 +73,7 @@ data class ProjectResponse(
 	val description: String?,
 	val color: String,
 	val archivedAt: Instant?,
+	val issueCount: Long,
 	val openIssueCount: Long,
 	val states: List<StateResponse>,
 	val createdAt: Instant,

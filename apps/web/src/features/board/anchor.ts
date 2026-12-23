@@ -1,4 +1,4 @@
-import type { Issue } from './useBoard'
+import type { Issue } from '../issue/issue'
 
 export type Anchor = { afterIssueId?: string; beforeIssueId?: string }
 

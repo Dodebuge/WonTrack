@@ -29,6 +29,7 @@ function show(toast: Omit<Toast, 'id'>) {
 }
 
 export const showError = (message: string) => show({ message, tone: 'error' })
+export const showInfo = (message: string) => show({ message, tone: 'info' })
 export const showUndo = (message: string, onUndo: () => void) => show({ message, tone: 'info', onUndo })
 
 /** 가장 최근 것 하나를 되돌립니다. 되돌릴 것이 없으면 false. */

@@ -97,3 +97,22 @@
     scroll-snap-align: start;
   }
 }
+
+.add {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add:hover {
+  background: var(--line);
+}
+
+.addField {
+  width: 100%;
+}

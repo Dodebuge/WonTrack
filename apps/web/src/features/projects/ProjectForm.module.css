@@ -110,3 +110,7 @@
   font-family: var(--font-title);
   font-size: var(--text-title);
 }
+
+.danger {
+  background: var(--red);
+}

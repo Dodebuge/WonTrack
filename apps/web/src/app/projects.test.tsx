@@ -18,6 +18,7 @@ const project = (key: string, name: string): Project => ({
   description: null,
   color: '#0B4F8A',
   archivedAt: null,
+  issueCount: 0,
   openIssueCount: 0,
   states: [
     { id: `${key}-todo`, name: '할 일', isResolved: false },

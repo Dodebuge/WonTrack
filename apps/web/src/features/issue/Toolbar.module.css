@@ -1,0 +1,139 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.views {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+}
+
+.views a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.views a:focus-visible {
+  outline-offset: -4px;
+}
+
+.views a[aria-current='page'] {
+  background: var(--blue);
+  color: var(--on-blue);
+  font-weight: 600;
+}
+
+.search {
+  flex: 1;
+  min-width: 140px;
+  max-width: 360px;
+}
+
+.filter {
+  position: relative;
+}
+
+.filter summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.filter summary::-webkit-details-marker {
+  display: none;
+}
+
+.popover {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  gap: 12px;
+  width: 260px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+}
+
+.popover fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.popover legend,
+.select {
+  padding: 0;
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.popover fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.popover input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+.select {
+  display: grid;
+  gap: 4px;
+}
+
+.newIssue {
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 휴대폰: 오른쪽 아래 둥근 버튼 */
+@media (max-width: 599px) {
+  .newIssue {
+    position: fixed;
+    z-index: 4;
+    right: 16px;
+    bottom: 16px;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+    font-size: 24px;
+  }
+
+  .newIssue span {
+    display: none;
+  }
+
+  .popover {
+    right: auto;
+    left: 0;
+  }
+}

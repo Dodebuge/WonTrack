@@ -84,6 +84,7 @@ class ProjectTests(@Autowired private val api: TestApi) {
 		val active = me.get("/projects").get("items")
 		active.values().map { it.text("key") }.shouldContainExactly("BLOG")
 		active.first().int("openIssueCount") shouldBe 1
+		active.first().int("issueCount") shouldBe 2
 		me.get("/projects?archived=true").get("items").values().map { it.text("key") }.shouldContainExactly("OLD")
 
 		me.post("/projects/${old.text("id")}/unarchive", status = 200).get("archivedAt").isNull shouldBe true

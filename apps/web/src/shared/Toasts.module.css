@@ -39,3 +39,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* 휴대폰: 오른쪽 아래 "새 이슈" 버튼 위에 */
+@media (max-width: 599px) {
+  .toasts {
+    bottom: 84px;
+  }
+}

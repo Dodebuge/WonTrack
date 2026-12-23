@@ -1190,6 +1190,9 @@ components:
         id:
           type: string
           format: uuid
+        issueCount:
+          type: integer
+          format: int64
         key:
           type: string
         name:
@@ -1213,6 +1216,7 @@ components:
       - createdAt
       - description
       - id
+      - issueCount
       - key
       - name
       - openIssueCount

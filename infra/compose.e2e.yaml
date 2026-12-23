@@ -1,0 +1,23 @@
+# 브라우저 테스트(apps/web/e2e) 전용 DB. 개발용 데이터와 섞이지 않고, 내리면 사라집니다.
+name: mytrack-e2e
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: mytrack
+      POSTGRES_PASSWORD: postgres
+      CORE_DB_PASSWORD: core
+      NOTIFIER_DB_PASSWORD: notifier
+      STATS_DB_PASSWORD: stats
+    ports:
+      - "127.0.0.1:55433:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mytrack"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

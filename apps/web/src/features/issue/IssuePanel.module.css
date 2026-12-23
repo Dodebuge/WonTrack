@@ -1,0 +1,252 @@
+.panel {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 0 auto;
+  width: 480px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+  animation: slide 0.15s ease-out;
+}
+
+.panel:focus {
+  outline: none; /* 열 때 초점을 옮겨 둘 뿐, 누르는 것이 아닙니다 */
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+.top {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 20px;
+  background: var(--bg);
+}
+
+.key {
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--panel);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 0 20px 80px; /* 알림에 가려지지 않게 */
+}
+
+.title {
+  width: calc(100% + 16px);
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.4;
+  resize: none;
+  field-sizing: content;
+}
+
+.title:hover {
+  border-color: var(--line);
+}
+
+.title[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.properties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.property {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.property > span:first-child {
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.project {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tags input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.tags button {
+  min-width: 28px;
+  min-height: 32px;
+  margin-right: -8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.description {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.description textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed='true'] {
+  border-color: var(--blue);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown p {
+  margin: 0 0 12px;
+}
+
+.markdown :is(h1, h2, h3) {
+  margin: 20px 0 8px;
+  font-size: var(--text-title);
+}
+
+.markdown a {
+  color: var(--blue);
+}
+
+.markdown pre,
+.markdown table {
+  overflow-x: auto;
+}
+
+.markdown pre {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+.muted {
+  color: var(--mute);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.footer button {
+  color: var(--red);
+}
+
+.problem {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 12px;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+}
+
+.problem label {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 599px) {
+  .panel {
+    width: 100%;
+    border: 0;
+  }
+}

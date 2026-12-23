@@ -1,15 +1,10 @@
-import type { ComponentProps } from 'react'
-import { describeDue } from '../../shared/date'
+import { type ComponentProps, useContext } from 'react'
+import { DueDate, Priority, ProjectDot, Tags } from '../issue/IssueMeta'
+import type { Issue } from '../issue/issue'
+import { IssueLink } from '../issue/IssueLink'
+import { OpenIssueContext } from '../issue/openIssue'
 import type { Project } from '../projects/useProjects'
 import styles from './IssueCard.module.css'
-import type { Issue } from './useBoard'
-
-const PRIORITIES = [
-  { label: '긴급', className: styles.urgent },
-  { label: '높음', className: styles.high },
-  { label: '보통', className: styles.normal },
-  { label: '낮음', className: styles.low },
-]
 
 type Props = ComponentProps<'article'> & {
   issue: Issue
@@ -21,39 +16,28 @@ type Props = ComponentProps<'article'> & {
 }
 
 export function IssueCard({ issue, today, project, isLifted, children, ...props }: Props) {
-  const priority = PRIORITIES[issue.priority]
-  const due = issue.dueDate ? describeDue(issue.dueDate, today, issue.state.isResolved) : null
+  const isOpen = useContext(OpenIssueContext) === issue.key
   return (
-    <article className={styles.card} data-lifted={isLifted || undefined} {...props}>
+    <article
+      className={styles.card}
+      data-lifted={isLifted || undefined}
+      data-open={isOpen || undefined}
+      {...props}
+    >
       <p className={styles.key}>
-        {project && (
-          <span
-            className={styles.project}
-            style={{ background: project.color }}
-            role="img"
-            aria-label={project.name}
-            title={project.name}
-          />
-        )}
+        {project && <ProjectDot name={project.name} color={project.color} />}
         {issue.key}
       </p>
       <p className={styles.title} title={issue.title}>
-        {issue.title}
+        {/* 키보드로는 카드에서 Enter 로 엽니다. */}
+        <IssueLink issueKey={issue.key} tabIndex={-1}>
+          {issue.title}
+        </IssueLink>
       </p>
-      {issue.tags.length > 0 && (
-        <ul className={styles.tags} aria-label="태그">
-          {issue.tags.map((tag) => (
-            <li key={tag}>{tag}</li>
-          ))}
-        </ul>
-      )}
+      <Tags tags={issue.tags} />
       <p className={styles.meta}>
-        <span className={`${styles.priority} ${priority.className}`}>{priority.label}</span>
-        {due && issue.dueDate && (
-          <time className={styles[due.tone]} dateTime={issue.dueDate} title={issue.dueDate}>
-            {due.label}
-          </time>
-        )}
+        <Priority value={issue.priority} />
+        <DueDate issue={issue} today={today} />
       </p>
       {children}
     </article>

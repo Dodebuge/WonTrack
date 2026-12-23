@@ -1,9 +1,10 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { type KeyboardEvent, useEffect, useRef } from 'react'
+import type { Issue } from '../issue/issue'
+import { useOpenIssue } from '../issue/openIssue'
 import type { Project } from '../projects/useProjects'
 import { IssueCard } from './IssueCard'
 import styles from './IssueCard.module.css'
-import type { Issue } from './useBoard'
 import type { BoardMoves } from './useMoveIssue'
 
 type Props = {
@@ -21,6 +22,7 @@ export function DraggableCard({ issue, columnKey, today, project, moves, focusId
     id: issue.id,
     data: { issue, columnKey },
   })
+  const openIssue = useOpenIssue()
   const cardRef = useRef<HTMLElement>(null)
   const next = moves.neighborState(issue, 1)
 
@@ -33,9 +35,13 @@ export function DraggableCard({ issue, columnKey, today, project, moves, focusId
   function onKeyDown(event: KeyboardEvent) {
     // 카드 안의 버튼에서 누른 키는 버튼의 것입니다.
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey) return
+    if (event.key === 'Enter') {
+      openIssue(issue.key)
+      return
+    }
     const action = event.altKey
       ? { ArrowUp: () => moves.reorder(issue, -1), ArrowDown: () => moves.reorder(issue, 1) }[event.key]
-      : { '[': () => moves.step(issue, -1), ']': () => moves.step(issue, 1) }[event.key]
+      : { BracketLeft: () => moves.step(issue, -1), BracketRight: () => moves.step(issue, 1) }[event.code]
     if (!action) return
     event.preventDefault()
     focusIdRef.current = issue.id
@@ -59,9 +65,14 @@ export function DraggableCard({ issue, columnKey, today, project, moves, focusId
         today={today}
         project={project}
         tabIndex={0}
+        data-issue-card={issue.key}
         aria-label={`${issue.key} ${issue.title}`}
-        aria-keyshortcuts="[ ] Alt+ArrowUp Alt+ArrowDown"
+        aria-keyshortcuts="Enter [ ] Alt+ArrowUp Alt+ArrowDown"
         onKeyDown={onKeyDown}
+        onClick={(event) => {
+          // 링크와 버튼은 저마다 할 일이 있습니다.
+          if (!(event.target as Element).closest('a, button')) openIssue(issue.key)
+        }}
       >
         {next && (
           <button

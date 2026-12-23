@@ -69,5 +69,12 @@ export function useArchiveProject(id: string) {
   })
 }
 
+export function useDeleteProject(id: string) {
+  return useMutation({
+    mutationFn: (confirm: boolean) =>
+      unwrap(api.DELETE('/api/v1/projects/{id}', { params: { path: { id }, query: { confirm } } })),
+  })
+}
+
 export const fetchProject = (id: string) =>
   unwrap(api.GET('/api/v1/projects/{id}', { params: { path: { id } } }))

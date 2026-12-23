@@ -1,5 +1,6 @@
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 12px;
   border: 1px solid var(--line);
@@ -53,8 +54,7 @@
 }
 
 .key,
-.meta,
-.tags {
+.meta {
   font-size: var(--text-small);
 }
 
@@ -65,13 +65,6 @@
   color: var(--mute);
 }
 
-.project {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
 .title {
   display: -webkit-box;
   overflow: hidden;
@@ -80,76 +73,22 @@
   -webkit-line-clamp: 2;
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tags li {
-  max-width: 100%;
-  padding: 0 8px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--mute);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .meta {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
 }
 
-.priority {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.title a {
+  color: inherit;
+  text-decoration: none;
 }
 
-.priority::before {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--dot);
-  border-radius: 50%;
-  background: var(--dot-fill, transparent);
-  content: '';
+.card:hover .title a {
+  text-decoration: underline;
 }
 
-.urgent {
-  --dot: var(--red);
-  --dot-fill: var(--red);
-
-  color: var(--red);
-  font-weight: 600;
-}
-
-.high {
-  --dot: var(--red);
-}
-
-.normal {
-  --dot: var(--blue);
-  --dot-fill: var(--blue);
-}
-
-.low {
-  --dot: var(--field-line);
-}
-
-.overdue {
-  color: var(--red);
-}
-
-.soon {
-  color: var(--blue);
-}
-
-.later {
-  color: var(--mute);
+/* 패널로 열려 있는 이슈 */
+.card[data-open] {
+  border-color: var(--blue);
 }

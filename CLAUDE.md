@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every phase-1 endpoint in `docs/API.md`, and writes events to the `outbox` table (nothing publishes them until week 12); web has login, the app shell, project create/edit/archive and a drag-and-drop board (today, list and issue detail are not built yet); notifier and stats are skeletons with only `/health`, so much of the architecture below is still planned.
+**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every phase-1 endpoint in `docs/API.md`, and writes events to the `outbox` table (nothing publishes them until week 12); web has login, the app shell, and every phase-1 screen in `docs/UI.md` 4.1-4.8 (reports come in week 15); notifier and stats are skeletons with only `/health`, so much of the architecture below is still planned.
 
 Rule from README: **when a decision changes, update the doc first, then the code.** Items marked **[가정]** are unconfirmed assumptions — ask the user before treating them as settled.
 
@@ -53,6 +53,10 @@ The Vite dev server proxies `/api` and `/stats` to the backends, mirroring Caddy
 
 web notes:
 
+- `npm run e2e` runs Playwright (`apps/web/e2e`) against a built web app, a real core-api (port 18080) and a throwaway DB from `infra/compose.e2e.yaml`; first run `npx playwright install chromium-headless-shell`. Each test makes its own project, so tests run in parallel.
+- All issue caches live under the `['issues', ...]` query key. After changing an issue call `storeIssue` and `refreshIssues`; board moves go through `useMoveIssue`, edits in the panel through `issueEditor.ts` (autosave, 409 merge).
+- `/issue/KEY` renders as a panel over the page in `location.state.background`; inside `Routes`, `useLocation` returns that background page.
+- `features/issue/quickAdd.ts` mirrors core-api's `QuickAdd.kt` for previews; change both and their tests together.
 - `src/api/schema.d.ts` is generated from `contracts/openapi/core-api.yaml`: run `npm run api:generate` after the contract changes and commit it (CI runs `api:check`). The generator runs through a pinned `npx` because it does not support TypeScript 7.
 - Call the API with `unwrap(api.GET(...))` inside TanStack Query. `src/api/session.ts` keeps the access token in memory, adds it to requests and refreshes it once on 401; never store it elsewhere.
 - Styles are CSS Modules using the tokens in `src/index.css`; change `docs/UI.md` section 7 first when a token changes. Below 900px the sidebar becomes a horizontal strip.

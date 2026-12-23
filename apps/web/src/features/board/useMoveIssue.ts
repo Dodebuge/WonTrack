@@ -2,10 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { api, errorMessage, unwrap } from '../../api/client'
 import { showError, showUndo } from '../../shared/toast'
+import type { Issue } from '../issue/issue'
+import { refreshIssues, storeIssue } from '../issue/issueActions'
 import type { Project } from '../projects/useProjects'
 import { type Anchor, anchorAt } from './anchor'
 import { boardCache } from './boardCache'
-import { type BoardColumn, columnKey, type Issue } from './useBoard'
+import { type BoardColumn, type BoardScope, columnKey } from './useBoard'
 
 type Move = {
   /** 옮기기 전의 이슈 */
@@ -18,9 +20,9 @@ type Move = {
 }
 
 /** 보드에서 카드를 옮기는 모든 방법. 화면에 먼저 반영하고, 실패하면 그 카드만 되돌립니다. */
-export function useMoveIssue(projects: Project[], projectId: string | undefined) {
+export function useMoveIssue(projects: Project[], scope: BoardScope) {
   const queryClient = useQueryClient()
-  const cache = boardCache(queryClient, projectId)
+  const cache = boardCache(queryClient, scope)
   /** 저장 중인 카드. 끝나야 다음 이동에 쓸 version 을 알 수 있습니다. */
   const saving = useRef(new Set<string>())
 
@@ -36,7 +38,7 @@ export function useMoveIssue(projects: Project[], projectId: string | undefined)
         }),
       ),
     onSuccess: (saved, { issue, fromIndex, isUndo }) => {
-      cache.replace(saved)
+      storeIssue(queryClient, saved)
       if (isUndo || saved.state.id === issue.state.id) return
       showUndo(`${saved.key} 을(를) '${saved.state.name}'(으)로 옮겼습니다.`, () => {
         move(saved, issue.state, fromIndex, true)
@@ -50,8 +52,7 @@ export function useMoveIssue(projects: Project[], projectId: string | undefined)
       saving.current.delete(issue.id)
       // 뒤에 남은 이동이 있으면 아직 저장되지 않은 자리가 옛 값으로 덮이므로 마지막에 한 번만 새로 읽습니다.
       if (queryClient.isMutating({ mutationKey: ['issues'] }) > 1) return
-      void queryClient.invalidateQueries({ queryKey: ['issues'] })
-      void queryClient.invalidateQueries({ queryKey: ['projects'] })
+      refreshIssues(queryClient)
     },
   })
 
@@ -68,6 +69,8 @@ export function useMoveIssue(projects: Project[], projectId: string | undefined)
     const to = stateFor(issue, column)
     if (!to || saving.current.has(issue.id)) return
     const fromIndex = cache.read(issue.state).findIndex((item) => item.id === issue.id)
+    // 검색어를 막 바꿔 앞의 결과가 잠깐 보이는 동안에는 옮길 자리를 알 수 없습니다.
+    if (fromIndex < 0 && !isUndo) return
     if (to.id === issue.state.id && index === fromIndex) return
 
     const others = cache.read(to).filter((item) => item.id !== issue.id)
@@ -90,6 +93,13 @@ export function useMoveIssue(projects: Project[], projectId: string | undefined)
     move,
     stateFor,
     neighborState,
+
+    /** 프로젝트가 하나인 보드에서 그 칸의 상태 */
+    columnState(column: BoardColumn) {
+      const [project] = projects
+      const state = project?.states.find((item) => columnKey(item) === columnKey(column))
+      return state && { ...state, projectId: project.id }
+    },
 
     step(issue: Issue, offset: 1 | -1) {
       const to = neighborState(issue, offset)

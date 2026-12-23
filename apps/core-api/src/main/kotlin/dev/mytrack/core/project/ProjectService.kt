@@ -20,8 +20,11 @@ class ProjectService(
 
 	@Transactional(readOnly = true)
 	fun list(ownerId: UUID, archived: Boolean): List<ProjectResponse> {
-		val openCounts = projects.countOpenIssuesByProject(ownerId).associate { it.projectId to it.total }
-		return projects.findAllWithStates(ownerId, archived).map { it.toResponse(openCounts[it.id] ?: 0) }
+		val counts = projects.countIssuesByProject(ownerId).associateBy { it.projectId }
+		return projects.findAllWithStates(ownerId, archived).map {
+			val count = counts[it.id]
+			it.toResponse(count?.total ?: 0, count?.open ?: 0)
+		}
 	}
 
 	@Transactional(readOnly = true)
@@ -42,7 +45,7 @@ class ProjectService(
 		project.addState("완료", isResolved = true)
 		saveWithUniqueKey(project)
 		record(project, "project.created")
-		return project.toResponse(openIssueCount = 0)
+		return project.toResponse(issueCount = 0, openIssueCount = 0)
 	}
 
 	@Transactional
@@ -96,7 +99,10 @@ class ProjectService(
 		throw ApiException(HttpStatus.CONFLICT, "이미 쓰고 있는 프로젝트 키입니다.")
 	}
 
-	private fun Project.toResponse(openIssueCount: Long = projects.countOpenIssues(checkNotNull(id))) =
+	private fun Project.toResponse() =
+		toResponse(projects.countIssues(checkNotNull(id)), projects.countOpenIssues(checkNotNull(id)))
+
+	private fun Project.toResponse(issueCount: Long, openIssueCount: Long) =
 		ProjectResponse(
 			id = checkNotNull(id),
 			key = key,
@@ -104,6 +110,7 @@ class ProjectService(
 			description = description,
 			color = color,
 			archivedAt = archivedAt,
+			issueCount = issueCount,
 			openIssueCount = openIssueCount,
 			states = states.map(::StateResponse),
 			createdAt = createdAt,

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
+import type { Issue } from '../issue/issue'
 import { anchorAt } from './anchor'
-import type { Issue } from './useBoard'
 
 const issue = (id: string, projectId: string) => ({ id, projectId }) as Issue
 const mixed = [issue('a1', 'a'), issue('b1', 'b'), issue('a2', 'a')]
