@@ -95,7 +95,7 @@ test('로그인하면 보던 주소로 돌아가고 프로젝트 목록이 보�
 
   await signIn('right')
 
-  expect(await screen.findByRole('link', { name: /이사 준비/ })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /^이사 준비/ })).toBeTruthy()
   expect(screen.getByLabelText('열린 이슈 3개')).toBeTruthy()
   expect(address()).toBe('/p/BLOG/board?due=today')
   expect(screen.getByRole('link', { current: 'page' }).textContent).toContain('블로그 리뉴얼')
@@ -126,7 +126,7 @@ test('너무 많이 틀리면 남은 시간 동안 버튼을 막는다', async (
 test('쿠키가 있으면 로그인 화면 없이 바로 열리고, 로그아웃하면 로그인 화면으로 간다', async () => {
   hasCookie = true
   await open('/')
-  expect(await screen.findByRole('link', { name: /블로그 리뉴얼/ })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /^블로그 리뉴얼/ })).toBeTruthy()
   expect(address()).toBe('/today')
 
   await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
@@ -138,12 +138,12 @@ test('쿠키가 있으면 로그인 화면 없이 바로 열리고, 로그아웃
 test('보관함은 펼칠 때 불러온다', async () => {
   hasCookie = true
   await open('/today')
-  await screen.findByRole('link', { name: /블로그 리뉴얼/ })
+  await screen.findByRole('link', { name: /^블로그 리뉴얼/ })
   expect(requested).not.toContain('/api/v1/projects?archived=true')
 
   await userEvent.click(screen.getByText('보관함'))
 
-  expect(await screen.findByRole('link', { name: /옛날 프로젝트/ })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /^옛날 프로젝트/ })).toBeTruthy()
 })
 
 test('보관한 프로젝트의 주소도 열리고, 없는 주소는 안내한다', async () => {

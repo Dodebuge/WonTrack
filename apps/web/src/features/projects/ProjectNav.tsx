@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import styles from './ProjectNav.module.css'
 import { type Project, useProjects } from './useProjects'
 
@@ -27,6 +27,7 @@ export function ProjectNav() {
       )}
       {projects.data?.length === 0 && <p className={styles.note}>아직 프로젝트가 없습니다.</p>}
       {projects.data && <ProjectLinks projects={projects.data} />}
+      <NavLink to="/projects/new">+ 프로젝트</NavLink>
       <Archive />
     </nav>
   )
@@ -36,7 +37,7 @@ function ProjectLinks({ projects }: { projects: Project[] }) {
   return (
     <ul className={styles.list}>
       {projects.map((project) => (
-        <li key={project.id}>
+        <li key={project.id} className={styles.item}>
           <NavLink to={`/p/${project.key}`} title={project.name}>
             <span className={styles.dot} style={{ background: project.color }} />
             <span className={styles.name}>{project.name}</span>
@@ -44,6 +45,13 @@ function ProjectLinks({ projects }: { projects: Project[] }) {
               {project.openIssueCount}
             </span>
           </NavLink>
+          <Link
+            to={`/p/${project.key}/settings`}
+            className={styles.edit}
+            aria-label={`편집: ${project.name}`}
+          >
+            편집
+          </Link>
         </li>
       ))}
     </ul>
@@ -59,7 +67,7 @@ function Archive() {
       <summary>보관함</summary>
       {archived.isError && <p className={styles.note}>보관함을 불러오지 못했습니다.</p>}
       {archived.data?.length === 0 && <p className={styles.note}>보관한 프로젝트가 없습니다.</p>}
-      {archived.data && <ProjectLinks projects={archived.data} />}
+      {isOpen && archived.data && <ProjectLinks projects={archived.data} />}
     </details>
   )
 }

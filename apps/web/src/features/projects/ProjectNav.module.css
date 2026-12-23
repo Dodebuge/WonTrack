@@ -66,6 +66,40 @@
   font-variant-numeric: tabular-nums;
 }
 
+.item {
+  position: relative;
+}
+
+/* 평소에는 숨기고, 마우스를 올리거나 키보드로 오면 개수 자리에 보여줍니다. */
+.nav .edit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: var(--text-small);
+  opacity: 0;
+}
+
+.item:hover .edit,
+.item .edit:focus-visible {
+  opacity: 1;
+}
+
+.item:hover .count,
+.item:has(.edit:focus-visible) .count {
+  visibility: hidden;
+}
+
+/* 손가락으로는 올려 둘 수 없으므로 프로젝트 화면의 "설정" 을 씁니다. */
+@media (hover: none) {
+  .nav .edit {
+    display: none;
+  }
+
+  .item:hover .count {
+    visibility: visible;
+  }
+}
+
 .note {
   padding: 8px 12px;
   font-size: var(--text-small);

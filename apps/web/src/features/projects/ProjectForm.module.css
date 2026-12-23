@@ -1,0 +1,112 @@
+.form,
+.archive {
+  display: grid;
+  gap: 20px;
+  max-width: 480px;
+  margin-top: 24px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field label,
+.colors legend {
+  padding: 0;
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px 보다 작으면 iOS 가 화면을 확대합니다 */
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field .key {
+  max-width: 160px;
+}
+
+.hint {
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.colors label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.colors input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+}
+
+.error {
+  color: var(--red);
+  font-size: var(--text-small);
+}
+
+.error:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--mute);
+  font-size: var(--text-small);
+}
+
+.actions button {
+  font-size: var(--text-body);
+}
+
+.archive {
+  gap: 12px;
+  justify-items: start;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.archive h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--text-title);
+}

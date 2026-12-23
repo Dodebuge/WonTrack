@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every phase-1 endpoint in `docs/API.md`, and writes events to the `outbox` table (nothing publishes them until week 12); web has login, the app shell and the sidebar project list (page contents are placeholders); notifier and stats are skeletons with only `/health`, so much of the architecture below is still planned.
+**MyTrack**: a personal YouTrack-style issue tracker that doubles as a multi-language job-hunting portfolio. Docs are in Korean. Work follows the 17-week plan in `docs/ROADMAP.md`; its checkboxes show progress. core-api has auth (`/api/v1/auth/*`, `/me`, JWKS), and every phase-1 endpoint in `docs/API.md`, and writes events to the `outbox` table (nothing publishes them until week 12); web has login, the app shell, project create/edit/archive and a read-only board (today, list and issue detail are not built yet); notifier and stats are skeletons with only `/health`, so much of the architecture below is still planned.
 
 Rule from README: **when a decision changes, update the doc first, then the code.** Items marked **[가정]** are unconfirmed assumptions — ask the user before treating them as settled.
 

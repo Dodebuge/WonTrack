@@ -30,3 +30,8 @@ export async function unwrap<T>(
   if (!response.ok) throw new ApiError(response.status, error)
   return data as T
 }
+
+/** 화면에 보여줄 오류 문구. 서버에 닿지 못했으면 영어로 된 브라우저 오류 대신 안내를 돌려줍니다. */
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+}
