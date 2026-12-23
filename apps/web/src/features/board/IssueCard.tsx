@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { describeDue } from '../../shared/date'
 import type { Project } from '../projects/useProjects'
 import styles from './IssueCard.module.css'
@@ -10,18 +11,20 @@ const PRIORITIES = [
   { label: '낮음', className: styles.low },
 ]
 
-type Props = {
+type Props = ComponentProps<'article'> & {
   issue: Issue
   today: string
   /** 여러 프로젝트가 섞인 보드에서만 넘기며, 색 점을 보여줍니다. */
   project?: Project
+  /** 끌려 올라온 모습 */
+  isLifted?: boolean
 }
 
-export function IssueCard({ issue, today, project }: Props) {
+export function IssueCard({ issue, today, project, isLifted, children, ...props }: Props) {
   const priority = PRIORITIES[issue.priority]
   const due = issue.dueDate ? describeDue(issue.dueDate, today, issue.state.isResolved) : null
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-lifted={isLifted || undefined} {...props}>
       <p className={styles.key}>
         {project && (
           <span
@@ -52,6 +55,7 @@ export function IssueCard({ issue, today, project }: Props) {
           </time>
         )}
       </p>
+      {children}
     </article>
   )
 }

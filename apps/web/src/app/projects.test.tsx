@@ -86,6 +86,18 @@ async function server(request: Request): Promise<Response> {
       nextCursor: end < matched.length ? String(end) : null,
     })
   }
+  if (pathname.endsWith('/move')) {
+    const body = await request.json()
+    bodies.push(body)
+    const issue = issues.find((item) => pathname.includes(`/${item.id}/`))!
+    if (body.version !== issue.version) return problem(409, '버전이 다릅니다.')
+    const state = projects.flatMap((item) => item.states).find((item) => item.id === body.stateId)!
+    const moved = { ...issue, state, version: issue.version + 1 }
+    issues = issues.filter((item) => item !== issue)
+    const anchor = issues.findIndex((item) => item.id === (body.afterIssueId ?? body.beforeIssueId))
+    issues.splice(anchor < 0 ? issues.length : anchor + (body.afterIssueId ? 1 : 0), 0, moved)
+    return Response.json(moved)
+  }
   if (pathname === '/api/v1/projects' && request.method === 'GET') {
     const archived = searchParams.get('archived') === 'true'
     return Response.json({ items: projects.filter((item) => (item.archivedAt !== null) === archived) })
@@ -153,7 +165,7 @@ test('보드에 상태별 칸과 카드, 개수가 보인다', async () => {
   const [first, second] = within(todo).getAllByRole('article')
   expect(first.textContent).toMatch(/BLOG-1.*도메인 갱신.*관리.*긴급.*일 지남/)
   expect(second.textContent).toContain('글꼴 고르기')
-  expect((await column('진행 중 0')).textContent).toContain('이슈가 없습니다')
+  expect((await column('진행 중 0')).textContent).toContain('여기로 끌어 놓으세요')
   // 완료한 이슈는 마감이 지났다고 하지 않습니다.
   expect((await column('완료 1')).textContent).toContain('2020년 1월 1일')
   expect(screen.queryByText('짐 싸기')).toBeNull()
@@ -269,4 +281,50 @@ test('보관하면 목록에서 빠지고, 해제하면 돌아온다', async () 
 
   expect(await screen.findByRole('link', { name: /^블로그 리뉴얼/ })).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('보관됨')).toBeNull())
+})
+
+const titlesIn = async (name: string) =>
+  within(await column(name))
+    .queryAllByRole('article')
+    .map((card) => card.getAttribute('aria-label')?.replace(/^\S+ /, ''))
+
+test('카드에서 ] 와 Alt+화살표로 옮기고, 초점이 카드를 따라간다', async () => {
+  for (const title of ['하나', '둘', '셋']) addIssue(projects[0], '할 일', title)
+  await open('/p/BLOG/board')
+  ;(await screen.findByRole('article', { name: /하나/ })).focus()
+
+  await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+  await waitFor(async () => expect(await titlesIn('할 일')).toEqual(['둘', '하나', '셋']))
+  expect(bodies.at(-1)).toMatchObject({ stateId: 'BLOG-todo', afterIssueId: 'issue-2' })
+  await waitFor(() => expect(issues[1]).toMatchObject({ title: '하나', version: 2 }))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+
+  await userEvent.keyboard(']')
+  expect(await titlesIn('진행 중 1')).toEqual(['하나'])
+  expect(document.activeElement?.getAttribute('aria-label')).toContain('하나')
+})
+
+test('상태를 바꾸면 되돌릴 수 있고, 원래 자리로 돌아온다', async () => {
+  for (const title of ['하나', '둘', '셋']) addIssue(projects[0], '할 일', title)
+  await open('/p/BLOG/board')
+  const card = await screen.findByRole('article', { name: /둘/ })
+  await userEvent.click(within(card).getByRole('button', { name: '다음 단계로: 진행 중' }))
+  expect(await screen.findByText(/'진행 중'\(으\)로 옮겼습니다/)).toBeTruthy()
+
+  await userEvent.keyboard('{Control>}z{/Control}')
+
+  await waitFor(async () => expect(await titlesIn('할 일 3')).toEqual(['하나', '둘', '셋']))
+  await waitFor(() => expect(issues.map((issue) => issue.title)).toEqual(['하나', '둘', '셋']))
+})
+
+test('저장하지 못하면 원래 자리로 돌아오고 알린다', async () => {
+  for (const title of ['하나', '둘', '셋']) addIssue(projects[0], '할 일', title)
+  await open('/p/BLOG/board')
+  const card = await screen.findByRole('article', { name: /둘/ })
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+
+  await userEvent.click(within(card).getByRole('button', { name: /다음 단계로/ }))
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(/BLOG-2.*옮기지 못했습니다.*연결하지 못했습니다/)
+  expect(await titlesIn('할 일 3')).toEqual(['하나', '둘', '셋'])
 })

@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { session } from '../api/session'
 import { useSessionStatus } from '../features/auth/useSession'
 import { ProjectNav } from '../features/projects/ProjectNav'
+import { Toasts } from '../shared/Toasts'
 import styles from './Layout.module.css'
 
 /** 로그인해야 볼 수 있는 화면의 틀. */
@@ -25,6 +26,7 @@ export function Layout() {
       <main className={styles.main}>
         <Outlet />
       </main>
+      <Toasts />
     </div>
   )
 }

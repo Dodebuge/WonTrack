@@ -3,7 +3,6 @@
   grid-auto-columns: minmax(240px, 1fr);
   grid-auto-flow: column;
   gap: 16px;
-  align-items: start;
   margin-top: 24px;
   overflow-x: auto;
 }
@@ -12,9 +11,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  align-content: start;
+  min-height: 50dvh; /* 카드 아래 빈 곳에도 놓을 수 있게 */
   padding: 12px;
   border-radius: 12px;
   background: var(--panel);
+}
+
+/* 끄는 카드의 프로젝트에 없는 상태 */
+.column[data-blocked] {
+  opacity: 0.5;
 }
 
 .column h2 {
@@ -80,6 +86,11 @@
     grid-auto-columns: calc(100% - 32px);
     gap: 12px;
     scroll-snap-type: x mandatory;
+  }
+
+  /* 끄는 동안에는 dnd-kit 이 옆 칸으로 넘깁니다 */
+  .board[data-dragging] {
+    scroll-snap-type: none;
   }
 
   .column {
