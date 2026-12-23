@@ -1,9 +1,18 @@
 spring:
   application:
     name: core-api
+  datasource:
+    url: ${CORE_DB_URL:jdbc:postgresql://localhost:5432/mytrack}
+    username: core
+    password: ${CORE_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 server:
   port: 8080
+  forward-headers-strategy: native   # Caddy 뒤에서도 실제 클라이언트 IP 를 씁니다
 
 management:
   endpoints:
@@ -11,3 +20,25 @@ management:
       base-path: /   # /actuator/health 대신 /health
       exposure:
         include: health
+
+mytrack:
+  admin:
+    email: ${MYTRACK_ADMIN_EMAIL:}
+    password: ${MYTRACK_ADMIN_PASSWORD:}
+    display-name: ${MYTRACK_ADMIN_NAME:관리자}
+  auth:
+    issuer: mytrack
+    private-key: ${MYTRACK_JWT_PRIVATE_KEY:}   # RSA, PKCS#8 PEM
+    access-token-ttl: 15m
+    refresh-token-ttl: 14d
+    secure-cookie: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!local"
+logging:
+  structured:
+    format:
+      console: logstash   # JSON 한 줄 로그

@@ -11,6 +11,7 @@ erDiagram
   projects ||--o{ issues : contains
   issues }o--o{ tags : tagged
   users ||--o{ tags : owns
+  users ||--o{ refresh_tokens : has
   issues ||--o{ issue_links : "from / to (2단계)"
   issues ||--o{ comments : "has (2단계)"
 ```
@@ -20,11 +21,23 @@ erDiagram
 | 열 | 형식 | 설명 |
 | --- | --- | --- |
 | id | uuid PK | |
-| email | text unique | 로그인 아이디 |
+| email | text unique | 로그인 아이디. 소문자로 저장 |
 | password_hash | text | Argon2id |
 | display_name | text | |
 | timezone | text | 기본 `Asia/Seoul`. 마감과 아침 요약 기준 |
 | created_at | timestamptz | |
+
+### refresh_tokens
+
+| 열 | 형식 | 설명 |
+| --- | --- | --- |
+| id | uuid PK | |
+| user_id | uuid FK users | |
+| token_hash | char(64) unique | 토큰의 SHA-256. 원문은 저장하지 않음 |
+| expires_at | timestamptz | 발급 후 14일 |
+| created_at | timestamptz | |
+
+로그아웃하면 행을 지웁니다. 만료된 행은 다음 로그인 때 지웁니다.
 
 ### projects
 

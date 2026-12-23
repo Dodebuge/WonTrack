@@ -24,9 +24,12 @@
 | POST | /auth/refresh | 리프레시 쿠키로 새 액세스 토큰 |
 | POST | /auth/logout | 리프레시 토큰 폐기 |
 | GET | /me | 내 정보, 시간대 |
-| GET | /.well-known/jwks.json | 토큰 검증용 공개키 (인증 없음) |
+| GET | `/api/.well-known/jwks.json` | 토큰 검증용 공개키 (인증 없음). `/v1` 아래가 아님 |
 
-가입 화면은 두지 않고, 첫 사용자는 서버 시작 시 환경 변수로 만듭니다. **[가정]**
+- 로그인과 갱신 응답: `{ accessToken, tokenType: "Bearer", expiresIn }` (초 단위).
+- 리프레시 쿠키 `mytrack_refresh`: HttpOnly, Secure, SameSite=Strict, 경로 `/api/v1/auth`. 갱신해도 쿠키는 바뀌지 않고 로그인 후 14일이 지나면 다시 로그인합니다.
+- 같은 IP 에서 로그인에 1분 안에 5번 실패하면 429 와 `Retry-After` 헤더를 돌려줍니다. 성공하면 횟수를 지웁니다.
+- 가입 화면은 두지 않습니다. 사용자가 한 명도 없을 때 서버가 시작하면 환경 변수 `MYTRACK_ADMIN_EMAIL`, `MYTRACK_ADMIN_PASSWORD` 로 첫 사용자를 만듭니다.
 
 ### 프로젝트
 

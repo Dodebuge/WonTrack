@@ -1,0 +1,11 @@
+# ./gradlew bootRun 전용 기본값. infra/compose.yaml 의 로컬 비밀번호와 맞춥니다.
+spring:
+  datasource:
+    password: ${CORE_DB_PASSWORD:core}
+
+mytrack:
+  admin:
+    email: ${MYTRACK_ADMIN_EMAIL:me@mytrack.local}
+    password: ${MYTRACK_ADMIN_PASSWORD:mytrack-local}
+  auth:
+    secure-cookie: false   # http://localhost

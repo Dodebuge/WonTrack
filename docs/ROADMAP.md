@@ -56,11 +56,11 @@ gantt
 - 완료 기준: 새 컴퓨터에서 README 순서대로 하면 30분 안에 모든 앱이 빈 화면·빈 응답이라도 뜬다
 
 ### 2주차 (12/21 ~ 12/27) M1 인증과 기반
-- [ ] Flyway 첫 마이그레이션: users, projects, project_states
-- [ ] 첫 사용자 환경 변수로 생성, Argon2id 비밀번호
-- [ ] 로그인, 토큰 갱신, 로그아웃, JWKS 엔드포인트
-- [ ] 공통 오류 응답(Problem Details), 요청 로그
-- [ ] Testcontainers 로 통합 테스트 환경
+- [x] Flyway 첫 마이그레이션: users, projects, project_states
+- [x] 첫 사용자 환경 변수로 생성, Argon2id 비밀번호
+- [x] 로그인, 토큰 갱신, 로그아웃, JWKS 엔드포인트
+- [x] 공통 오류 응답(Problem Details), 요청 로그
+- [x] Testcontainers 로 통합 테스트 환경
 - 완료 기준: 로그인 → 토큰으로 `/api/v1/me` 호출이 테스트로 통과
 
 ### 3주차 (12/28 ~ 1/3) M1 프로젝트와 이슈

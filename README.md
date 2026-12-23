@@ -23,6 +23,8 @@ docker compose -f infra/compose.yaml up -d --wait   # PostgreSQL, Redis
 | notifier | `cd apps/notifier && go run .` | http://localhost:8081/health |
 | stats | `cd apps/stats && uv run uvicorn mytrack_stats.main:app --reload --port 8082` | http://localhost:8082/health |
 
+core-api 를 로컬에서 처음 실행하면 `me@mytrack.local` / `mytrack-local` 사용자가 생깁니다. core-api 테스트에는 Docker 가 필요합니다.
+
 web 개발 서버가 `/api` 는 core-api 로, `/stats` 는 stats 로 넘겨줍니다.
 
 ## 설계 문서

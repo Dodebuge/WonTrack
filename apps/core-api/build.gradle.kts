@@ -1,6 +1,7 @@
 plugins {
 	kotlin("jvm") version "2.4.21"
 	kotlin("plugin.spring") version "2.4.21"
+	kotlin("plugin.jpa") version "2.4.21"
 	id("org.springframework.boot") version "4.1.4"
 	id("io.spring.dependency-management") version "1.1.7"
 }
@@ -23,12 +24,22 @@ repositories {
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	implementation("org.springframework.boot:spring-boot-starter-flyway")
+	implementation("org.springframework.boot:spring-boot-starter-security")
+	implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
+	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+	implementation("org.flywaydb:flyway-database-postgresql")
+	implementation("org.bouncycastle:bcprov-jdk18on:1.87") // Argon2
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("tools.jackson.module:jackson-module-kotlin")
+	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+	testImplementation("io.kotest:kotest-assertions-core:6.3.0")
+	testImplementation("org.testcontainers:testcontainers-postgresql")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -40,4 +51,13 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	// 테스트 DB 도 로컬·서버와 같은 초기화 스크립트를 씁니다.
+	val initSql = rootDir.resolve("../../infra/db/init.sql")
+	inputs.file(initSql).withPathSensitivity(PathSensitivity.NONE)
+	systemProperty("mytrack.init-sql", initSql.path)
+}
+
+tasks.bootRun {
+	// 로컬 전용 기본값(application-local.yaml)을 씁니다.
+	systemProperty("spring.profiles.active", "local")
 }
