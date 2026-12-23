@@ -52,7 +52,7 @@ gantt
 - [x] 이 docs 폴더 옮겨 넣기
 - [x] `infra/compose.yaml`: PostgreSQL, Redis. `infra/db/init.sql` 로 스키마 3개와 DB 사용자 3명 생성
 - [x] 각 앱 빈 프로젝트 생성: Spring Initializr(Kotlin, Gradle), Vite React TS, `go mod init`, `uv init`
-- [ ] GitHub Actions: 서비스별 빌드 워크플로 4개 (paths 필터)
+- [x] GitHub Actions: 서비스별 빌드 워크플로 4개 (paths 필터)
 - 완료 기준: 새 컴퓨터에서 README 순서대로 하면 30분 안에 모든 앱이 빈 화면·빈 응답이라도 뜬다
 
 ### 2주차 (12/21 ~ 12/27) M1 인증과 기반
